@@ -118,7 +118,7 @@
 
         .gen-ai
             .notes__header
-                margin-bottom: 24px
+                margin-bottom: 48px
 
             .gen-ai__subtitle
                 color: var(--gray)
@@ -126,49 +126,38 @@
                 margin-top: 8px
                 margin-bottom: 8px
 
-            .notes__external-list
-                gap: 8px
-                margin-top: 8px
+            .gen-ai__list
                 display: grid
                 grid-template-columns: repeat(auto-fit, minmax(300px, 1fr))
-
-            .note-link-card
-                padding: 18px 20px
-                border: 1px solid var(--gray)
-                border-radius: 4px
-
-                &__title
-                    font-size: 24px
-
-                &__description
-                    font-size: 16px
-                    line-height: inherit
-                    margin-top: 10px
-                    color: var(--gray)
-
-                &__cta
-                    font-size: 16px
-                    margin-top: 14px
+                gap: 16px
+                align-items: start
+                margin-top: 48px
 
             .gen-ai-card
-                &__eyebrow, &__techs
+                &__eyebrow
+                    color: var(--gray)
                     font-size: 14px
-                    line-height: inherit
+                    margin-bottom: 8px
+                    display: block
 
                 &__metrics
+                    display: grid
                     grid-template-columns: repeat(3, minmax(0, 1fr))
                     gap: 8px
-                    margin-top: 16px
+                    margin: 16px 0 24px 0
 
                 &__metric
-                    padding: 8px
-                    font-size: 12px
                     border: 1px solid var(--gray)
                     color: var(--gray)
+                    padding: 8px
+                    font-size: 12px
+                    line-height: 1.4
 
                     strong
-                        font-size: 18px
+                        font-size: 14px
                         color: var(--white)
+                        display: block
+                        margin-bottom: 4px
 
         .project-list
             gap: 8px
