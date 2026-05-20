@@ -1,5 +1,6 @@
 import Path from "../components/Path.js";
 import ProjectList from "../components/ProjectList.js";
+import GenAi from "../blocks/home/GenAi.js";
 import projects from "../consts/projects.js";
 import { getProjectDetails } from "../consts/projectDetails.js";
 import techs from "../consts/techs.js";
@@ -138,8 +139,9 @@ export default (t, t2) => {
 
     return /*html*/ `
         ${Path({ description: t.description })}
-        ${ProjectList({ title: t.major, filter: (p) => p.isMajor }, t2.projects)}
-        ${ProjectList({ title: t.decent, filter: (p) => !p.isSmall && !p.isMajor }, t2.projects)}
-        ${ProjectList({ title: t.small, filter: (p) => p.isSmall && !p.isInProgress }, t2.projects)}
+        ${GenAi()}
+        ${ProjectList({ title: t.major, filter: (p) => p.isMajor && !p.isGenAiOnly }, t2.projects)}
+        ${ProjectList({ title: t.decent, filter: (p) => !p.isSmall && !p.isMajor && !p.isGenAiOnly }, t2.projects)}
+        ${ProjectList({ title: t.small, filter: (p) => p.isSmall && !p.isInProgress && !p.isGenAiOnly }, t2.projects)}
     `;
 };

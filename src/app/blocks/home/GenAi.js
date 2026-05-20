@@ -41,6 +41,7 @@ export default () => /*html*/ `
     <section class="notes gen-ai">
         <div class="notes__header">
             <h2 class="h2">dl // gen ai</h2>
+            <div class="gen-ai__subtitle">featured ai/ml projects</div>
             <a class="notes__link" href="https://github.com/yranjan06?tab=repositories" target="_blank" rel="noopener noreferrer">View repos ~~></a>
         </div>
         <div class="notes__external-list gen-ai__list">
