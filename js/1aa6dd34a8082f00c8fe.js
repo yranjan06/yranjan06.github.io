@@ -262,6 +262,7 @@ const projects = [
             github: "yranjan06/rag-assistant"
         },
         isSmall: true,
+        isGenAiOnly: true,
     },
     {
         id: "ai-voice-assistant",
@@ -270,6 +271,7 @@ const projects = [
             github: "yranjan06/ai-voice-assistant"
         },
         isSmall: true,
+        isGenAiOnly: true,
     },
     {
         id: "webghosting-mcp",
@@ -278,6 +280,7 @@ const projects = [
             github: "yranjan06/WEBGhosting-MCP"
         },
         isSmall: true,
+        isGenAiOnly: true,
     },
 ];
 

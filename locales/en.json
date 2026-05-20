@@ -7,7 +7,7 @@
         "contacts": "contacts"
     },
     "footer": {
-        "description": "Data engineering enthusiast from India.",
+        "description": "open to AI/ML internships · remote or India-based.",
         "copyright": "2025.ranjan",
         "media": "Media"
     },
@@ -72,10 +72,10 @@
     "pages": {
         "home": {
             "hero": {
-                "title": "Ranjan is a <span>data engineer</span> and <span>platform</span> developer",
-                "description": "He designs cloud-native data systems that drive performance and insight",
-                "button": "Contact ME",
-                "status": "Open for new opportunities"
+                "title": "Ranjan is an <span>AI engineer.</span> he <span>ships.</span> that's it.",
+                "description": "RAG systems · multi-tool agents · ML pipelines · built from scratch · evaluated · deployed.",
+                "button": "Contact ME =>",
+                "status": "open to AI/ML junior and internships. remote or India-based. let's go."
             },
             "quote": {
                 "text": "We need others to become ourselves",

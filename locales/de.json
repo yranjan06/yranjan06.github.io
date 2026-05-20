@@ -7,7 +7,7 @@
         "contacts": "kontakte"
     },
     "footer": {
-        "description": "Datentechnik-Enthusiast aus Indien.",
+        "description": "offen für AI/ML-Praktika · remote oder in Indien.",
         "copyright": "2025.ranjan",
         "media": "Medien"
     },
@@ -72,10 +72,10 @@
     "pages": {
         "home": {
             "hero": {
-                "title": "Ranjan ist ein <span>Dateningenieur</span> und <span>Plattform</span>-Entwickler",
-                "description": "Er entwirft cloud-native Datensysteme, die Leistung und Einblicke fördern",
-                "button": "Kontaktiere MICH",
-                "status": "Offen für neue Möglichkeiten"
+                "title": "Ranjan ist ein <span>KI-Ingenieur.</span> er <span>liefert.</span> das ist es.",
+                "description": "RAG-Systeme · Multi-Tool-Agenten · ML-Pipelines · von Grund auf gebaut · evaluiert · bereitgestellt.",
+                "button": "Kontaktiere MICH =>",
+                "status": "offen für AI/ML junior und Praktika. remote oder in Indien. los geht's."
             },
             "quote": {
                 "text": "Wir brauchen andere, um wir selbst zu werden",
