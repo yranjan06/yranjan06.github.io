@@ -14,7 +14,7 @@ export default (t, t2) => {
                 </div>
                 <div class="skills__list">
                     ${Object.keys(skills)
-                        .filter(id => id !== "tool")
+                        .filter(id => ["aiLlmCore", "llmApisFrameworks", "vectorSearch", "devopsMlops", "bonus"].includes(id))
                         .map((id) => SkillBlock({ id }, t2))
                         .join("")}
                 </div>

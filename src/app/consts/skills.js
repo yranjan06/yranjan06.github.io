@@ -1,27 +1,12 @@
 export default {
-  // ──────────────── Core Languages ────────────────
-  language: ["python", "sql", "scala", "java", "bash"],
-
-  // ──────────────── Big Data & Streaming ────────────────
-  bigdata: ["spark", "kafka", "hadoop", "flink", "databricks"],
-
-  // ──────────────── Databases & Warehouses ────────────────
-  database: [
-    "postgreSql",
-    "mysql",
-    "snowflake",
-    "redshift",
-    "bigquery",
-    "dynamodb",
-    "cassandra"
-  ],
-
-  // ──────────────── Cloud Platforms ────────────────
-  cloud: ["aws", "azure", "gcp"],
-
-  // ──────────────── Tools & Orchestration ────────────────
-  tool: ["airflow", "docker", "kubernetes", "terraform", "git", "githubActions", "cicd"],
-
-  // ──────────────── Data Visualization ────────────────
-  visualization: ["tableau", "powerbi", "looker", "matplotlib", "seaborn"]
+  languages: ["python", "sql"],
+  aiLlmCore: ["promptEngineering", "rag", "llmEvaluation", "aiAgents", "embeddings", "llmAsJudge", "structuredOutputs"],
+  llmApisFrameworks: ["openaiApi", "anthropicApi", "langchain", "langgraph", "llamaIndex", "huggingFace", "pydanticAi"],
+  vectorSearch: ["pgvector", "chroma", "pinecone", "faiss"],
+  mlLibraries: ["pytorch", "scikitLearn", "numpy", "pandas"],
+  backendApis: ["fastapi", "restApis", "streamlit"],
+  devopsMlops: ["docker", "githubActions", "pytest", "mlflow", "git"],
+  cloud: ["awsS3Lambda"],
+  databases: ["postgreSql", "mongo"],
+  bonus: ["logfire", "ragas", "langsmith"]
 };
