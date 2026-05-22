@@ -151,7 +151,7 @@ var skills = __webpack_require__(515);
                 </div>
                 <div class="skills__list">
                     ${Object.keys(skills/* default */.A)
-                        .filter(id => id !== "tool")
+                        .filter(id => ["aiLlmCore", "llmApisFrameworks", "vectorSearch", "devopsMlops", "bonus"].includes(id))
                         .map((id) => (0,SkillBlock/* default */.A)({ id }, t2))
                         .join("")}
                 </div>

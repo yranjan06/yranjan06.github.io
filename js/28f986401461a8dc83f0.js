@@ -135,31 +135,16 @@ function mapLinks(links, projectId) {
 /* harmony export */   A: () => (__WEBPACK_DEFAULT_EXPORT__)
 /* harmony export */ });
 /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = ({
-  // ──────────────── Core Languages ────────────────
-  language: ["python", "sql", "scala", "java", "bash"],
-
-  // ──────────────── Big Data & Streaming ────────────────
-  bigdata: ["spark", "kafka", "hadoop", "flink", "databricks"],
-
-  // ──────────────── Databases & Warehouses ────────────────
-  database: [
-    "postgreSql",
-    "mysql",
-    "snowflake",
-    "redshift",
-    "bigquery",
-    "dynamodb",
-    "cassandra"
-  ],
-
-  // ──────────────── Cloud Platforms ────────────────
-  cloud: ["aws", "azure", "gcp"],
-
-  // ──────────────── Tools & Orchestration ────────────────
-  tool: ["airflow", "docker", "kubernetes", "terraform", "git", "githubActions", "cicd"],
-
-  // ──────────────── Data Visualization ────────────────
-  visualization: ["tableau", "powerbi", "looker", "matplotlib", "seaborn"]
+  languages: ["python", "sql"],
+  aiLlmCore: ["promptEngineering", "rag", "llmEvaluation", "aiAgents", "embeddings", "llmAsJudge", "structuredOutputs"],
+  llmApisFrameworks: ["openaiApi", "anthropicApi", "langchain", "langgraph", "llamaIndex", "huggingFace", "pydanticAi"],
+  vectorSearch: ["pgvector", "chroma", "pinecone", "faiss"],
+  mlLibraries: ["pytorch", "scikitLearn", "numpy", "pandas"],
+  backendApis: ["fastapi", "restApis", "streamlit"],
+  devopsMlops: ["docker", "githubActions", "pytest", "mlflow", "git"],
+  cloud: ["awsS3Lambda"],
+  databases: ["postgreSql", "mongo"],
+  bonus: ["logfire", "ragas", "langsmith"]
 });
 
 
@@ -4587,6 +4572,36 @@ function getAllProjectIds() {
   nvim: "NeoVim",
   figma: "Figma",
   xfce: "XFCE",
+
+  // ──────────────── AI Engineer Additional Techs ────────────────
+  promptEngineering: "Prompt Engineering",
+  rag: "RAG",
+  llmEvaluation: "LLM Evaluation",
+  aiAgents: "AI Agents",
+  embeddings: "Embeddings",
+  llmAsJudge: "LLM-as-Judge",
+  structuredOutputs: "Structured Outputs",
+  openaiApi: "OpenAI API",
+  anthropicApi: "Anthropic API",
+  langchain: "LangChain",
+  langgraph: "LangGraph",
+  llamaIndex: "LlamaIndex",
+  huggingFace: "Hugging Face",
+  pydanticAi: "Pydantic AI",
+  pgvector: "pgvector",
+  chroma: "Chroma",
+  pinecone: "Pinecone",
+  faiss: "FAISS",
+  pytorch: "PyTorch",
+  scikitLearn: "scikit-learn",
+  numpy: "NumPy",
+  pandas: "Pandas",
+  restApis: "REST APIs",
+  pytest: "pytest",
+  mlflow: "MLflow",
+  awsS3Lambda: "AWS (S3, Lambda)",
+  logfire: "Logfire (observability)",
+  langsmith: "LangSmith"
 });
 
 
