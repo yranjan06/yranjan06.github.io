@@ -1,78 +1,413 @@
-.hero 
-    display: flex
-    justify-content: space-between
-    align-items: center
-    gap: 32px
-    flex-wrap: wrap
+// Blueprint-style hero: isometric logo, identity row, info rows.
+$line: color-mix(in srgb, var(--gray) 22%, transparent)
+$line-soft: color-mix(in srgb, var(--gray) 12%, transparent)
 
-    .dots
-        position: absolute
-        top: 71%
-        width: 12vmin
-        left: 86%
-        z-index: 4
+=bleed-line($side)
+    content: ""
+    position: absolute
+    left: -100vw
+    right: -100vw
+    #{$side}: 0
+    border-top: 1px solid $line
+    pointer-events: none
 
-    &__logo
-        position: absolute
-        width: 30vmin
-        top: 10%
-        z-index: 1
-        aspect-ratio: 1
-    
-    &__image
+// full-width guide lines stop at the page edge instead of widening it
+.page--home
+    overflow-x: clip
+
+.bp-hero
+    position: relative
+    width: 100%
+    margin-top: -40px
+    font-family: "Fira Code", monospace
+
+    // ---------- width dimension ----------
+    &__dim
         position: relative
-        z-index: 2
-        border-bottom: 1px solid var(--primary)
-
-    &__content, &__illustrations
-        flex: 1 1 0
-
-    &__illustrations
-        position: relative
+        height: 32px
         display: flex
-        flex-direction: column
-
-    &__title 
-        min-width: 300px
-
-        font:
-            size: 32px
-            weight: 600
-        
-        span 
-            color: var(--primary)
-    
-    &__description
-        color: var(--gray)
-        margin-top: 32px
-        margin-bottom: 32px
-    
-    &__status
-        padding: 8px
-        border: 1px solid var(--gray)
-        color: var(--gray)
-        margin: 0 auto
-        display: inline-flex
-        justify-content: center
         align-items: center
-        position: relative
-        top: -1px
-        z-index: 5
-        gap: 8px
-        font-weight: 500
+        justify-content: center
+        color: var(--gray)
+        font-size: 11px
 
         &::before
             content: ""
-            display: inline-block
-            aspect-ratio: 1
-            width: 16px
-            background-color: var(--primary-op)
-            border: 1px solid var(--primary)
+            position: absolute
+            left: 0
+            right: 0
+            top: 50%
+            border-top: 1px solid $line
+
+        &::after
+            +bleed-line(bottom)
+
+        span
+            position: relative
+            padding: 0 8px
+            background: var(--background)
+
+    // ---------- stage with isometric logo ----------
+    &__stage
+        position: relative
+
+        &::after
+            +bleed-line(bottom)
+
+    &__iso
+        display: block
+        width: 100%
+        height: auto
+        overflow: visible
+
+    // ---------- identity ----------
+    &__id
+        position: relative
+        display: flex
+        align-items: flex-end
+        margin-top: -96px
+
+        &::after
+            +bleed-line(bottom)
+
+    &__avatar
+        position: relative
+        flex: none
+        width: 160px
+        height: 160px
+        border-radius: 50%
+        border: 1px solid $line
+        background: var(--background)
+        overflow: visible
+        z-index: 2
+
+        img
+            width: 100%
+            height: 100%
+            border-radius: 50%
+            object-fit: cover
+            object-position: 50% 12%
+            filter: grayscale(.15)
+
+    &__diameter
+        position: absolute
+        left: -52px
+        top: 0
+        bottom: 0
+        width: 1px
+        background: $line
+        color: var(--gray)
+        font-size: 10px
+
+        &::before, &::after
+            content: ""
+            position: absolute
+            left: -4px
+            width: 9px
+            border-top: 1px solid $line
+
+        &::before
+            top: 0
+
+        &::after
+            bottom: 0
+
+        span
+            position: absolute
+            top: 50%
+            left: 50%
+            transform: translate(-50%, -50%)
+            padding: 2px 0
+            background: var(--background)
+            white-space: nowrap
+
+    &__name
+        flex: 1
+        min-width: 0
+        border-left: 1px solid $line
+
+        h1
+            margin: 0
+            padding: 6px 16px
+            font-size: 30px
+            font-weight: 600
+            line-height: 1.2
+            letter-spacing: -.02em
+            border-top: 1px solid $line
+            border-bottom: 1px solid $line
+
+    &__tagline
+        margin: 0
+        padding: 8px 16px 10px
+        font-size: 13px
+        color: var(--gray)
+        transition: opacity .25s, transform .25s
+
+        &.is-out
+            opacity: 0
+            transform: translateY(4px)
+
+    // ---------- hatched band ----------
+    &__band
+        position: relative
+        height: 32px
+
+        &::before
+            content: ""
+            position: absolute
+            top: 0
+            bottom: 0
+            left: -100vw
+            right: -100vw
+            background-image: repeating-linear-gradient(-45deg, $line-soft 0 1px, transparent 1px 8px)
+            border-bottom: 1px solid $line
+            pointer-events: none
+
+        span
+            position: absolute
+            right: -40px
+            top: 50%
+            transform: translateY(-50%)
+            font-size: 10px
+            color: var(--gray)
+
+    // ---------- info rows ----------
+    &__info
+        position: relative
+        display: grid
+        grid-template-columns: repeat(2, minmax(0, 1fr))
+        padding: 12px 0
+
+        &::after
+            +bleed-line(bottom)
+
+    &__col
+        display: flex
+        flex-direction: column
+        gap: 10px
+        padding: 0 16px
+
+        & + &
+            border-left: 1px dashed $line
+
+    &__row
+        display: flex
+        align-items: center
+        gap: 14px
+        min-width: 0
+        font-size: 13px
+
+    &__value
+        overflow-wrap: anywhere
 
         a
-            color: var(--white)
             text-decoration: underline
+            text-decoration-color: $line
+            text-underline-offset: 3px
 
             &:hover
                 color: var(--primary)
-        
+
+    &__muted
+        color: var(--gray)
+
+    &__icon
+        flex: none
+        display: inline-grid
+        place-items: center
+        width: 28px
+        height: 28px
+        border: 1px solid $line
+        color: var(--gray)
+
+        svg
+            width: 15px
+            height: 15px
+
+        img
+            width: 16px
+            height: 16px
+
+        &--link
+            width: 32px
+            height: 32px
+            transition: border-color .2s, background-color .2s
+
+            &:hover
+                border-color: var(--primary)
+                background: color-mix(in srgb, var(--primary) 10%, transparent)
+
+    // ---------- socials ----------
+    &__social
+        position: relative
+        display: flex
+        gap: 8px
+        padding: 14px 16px
+
+        &::after
+            +bleed-line(bottom)
+
+// ---------- isometric drawing ----------
+.bp-guide
+    stroke: color-mix(in srgb, var(--gray) 10%, transparent)
+    stroke-width: 1
+    stroke-dasharray: 4 6
+
+.iso
+    &__wall
+        fill: var(--background)
+        stroke: color-mix(in srgb, var(--gray) 55%, transparent)
+        stroke-width: 1
+        stroke-linejoin: round
+
+    &__top
+        fill: url(#bp-hatch)
+        stroke: var(--primary)
+        stroke-width: 1.2
+        stroke-linejoin: round
+
+    &__hatch
+        stroke: color-mix(in srgb, var(--gray) 35%, transparent)
+        stroke-width: 1
+
+    &__slab
+        // no delay and no "backwards" fill: if the animation never runs, the logo stays visible
+        animation: bp-drop calc(.7s + var(--i) * .35s) cubic-bezier(.2, .9, .25, 1)
+        transition: transform .35s cubic-bezier(.2, .9, .25, 1)
+
+.bp-hero__stage:hover .iso__slab
+    transform: translateY(-6px)
+
+.bp-hero__stage:hover .iso__slab:nth-child(2)
+    transform: translateY(-12px)
+
+.bp-angle
+    line, path
+        fill: none
+        stroke: color-mix(in srgb, var(--gray) 45%, transparent)
+        stroke-width: 1
+
+    text
+        fill: var(--gray)
+        font-size: 12px
+        font-family: "Fira Code", monospace
+
+@keyframes bp-drop
+    from
+        transform: translateY(-40px)
+        opacity: 0
+    to
+        transform: translateY(0)
+        opacity: 1
+
+// ---------- handwritten notes ----------
+.bp-note
+    position: absolute
+    margin: 0
+    font-family: "Caveat", cursive
+    font-size: 19px
+    line-height: 1.1
+    color: var(--gray)
+    pointer-events: none
+
+    &__arrow
+        width: 28px
+        height: 28px
+        fill: none
+        stroke: var(--gray)
+        stroke-width: 1.4
+        stroke-linecap: round
+        display: block
+
+    &--stage
+        right: -6px
+        top: 52%
+        transform: rotate(-6deg)
+
+    &--follow
+        left: -96px
+        top: -4px
+        transform: rotate(-8deg)
+
+        .bp-note__arrow
+            margin-left: 34px
+
+@media (prefers-reduced-motion: reduce)
+    .iso__slab
+        animation: none
+        transition: none
+
+    .bp-hero__tagline
+        transition: none
+
+@media (max-width: 1150px)
+    .bp-note--follow
+        display: none
+
+// ---------- isometric GPU in the left gutter (wide desktop only) ----------
+.bp-hero__gpu
+    display: none
+    position: absolute
+    top: 64px
+    right: calc(100% + 76px)
+    width: 230px
+    margin: 0
+
+    @media (min-width: 1360px)
+        display: block
+
+    .bp-note--gpu
+        position: static
+        display: block
+        margin: 0 0 4px 6px
+        transform: rotate(-4deg)
+
+.bp-hero__gpu-svg
+    display: block
+    width: 100%
+    height: auto
+    overflow: visible
+
+.gpu
+    &__top
+        fill: var(--background)
+        stroke: color-mix(in srgb, var(--gray) 55%, transparent)
+        stroke-width: 1
+        stroke-linejoin: round
+
+    &__die .gpu__top
+        fill: url(#bp-hatch)
+        stroke: var(--primary)
+        stroke-width: 1.2
+
+    &__mem .gpu__top
+        fill: color-mix(in srgb, var(--gray) 8%, var(--background))
+
+    &__pin
+        stroke: color-mix(in srgb, #d4a24c 70%, transparent)
+        stroke-width: 1.4
+        stroke-linecap: round
+
+    &__die
+        transition: transform .35s cubic-bezier(.2, .9, .25, 1)
+
+    &__labels
+        path
+            fill: none
+            stroke: color-mix(in srgb, var(--gray) 45%, transparent)
+            stroke-width: 1
+
+        circle
+            fill: var(--primary)
+
+        text
+            fill: var(--gray)
+            font-family: "Fira Code", monospace
+            font-size: 9.5px
+
+.bp-hero__gpu:hover .gpu__die
+    transform: translateY(-5px)
+
+@media (prefers-reduced-motion: reduce)
+    .gpu__die
+        transition: none

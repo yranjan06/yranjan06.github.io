@@ -1,0 +1,138 @@
+// Blueprint frame for the whole home page: two vertical guide lines
+// around the content column and numbered hatched bands between sections.
+$line: color-mix(in srgb, var(--gray) 22%, transparent)
+$line-soft: color-mix(in srgb, var(--gray) 12%, transparent)
+
+.page.page--home .content, .page.page--projects .content, .page.page--about .content
+    gap: 0
+    background-image: linear-gradient($line, $line), linear-gradient($line, $line)
+    background-size: 1px 100%, 1px 100%
+    background-position: left top, right top
+    background-repeat: no-repeat
+    background-origin: content-box
+    background-clip: content-box
+
+.bp-band
+    position: relative
+    align-self: stretch
+    height: 32px
+    margin: 56px 0
+
+    &::before
+        content: ""
+        position: absolute
+        top: 0
+        bottom: 0
+        left: -100vw
+        right: -100vw
+        background-image: repeating-linear-gradient(-45deg, $line-soft 0 1px, transparent 1px 8px)
+        border-top: 1px solid $line
+        border-bottom: 1px solid $line
+        pointer-events: none
+
+    span
+        position: absolute
+        right: 10px
+        top: 50%
+        transform: translateY(-50%)
+        padding: 0 6px
+        font-family: "Fira Code", monospace
+        font-size: 10px
+        color: var(--gray)
+        background: var(--background)
+
+// full-width band lines stop at the page edge on the inner pages too
+.page--projects, .page--about
+    overflow-x: clip
+
+// page title block on inner pages, kept in the frame
+.page--projects .path, .page--about .path
+    width: 100%
+    padding: 0 0 8px
+
+// ---------- random gutter decorations (wide desktop only) ----------
+.bp-slot
+    position: relative
+    width: 100%
+
+// one zone per gutter, as tall as the section; pieces that run past its
+// edges get cropped at the band lines
+.bp-zone
+    display: none
+    position: absolute
+    top: 0
+    bottom: 0
+    width: 300px
+    overflow: hidden
+    pointer-events: none
+
+    @media (min-width: 1360px)
+        display: block
+
+    &--left
+        right: 100%
+
+        .bp-piece
+            right: var(--offset)
+
+    &--right
+        left: 100%
+
+        .bp-piece
+            left: var(--offset)
+
+.bp-piece
+    position: absolute
+    top: var(--top)
+    width: var(--size)
+    opacity: var(--o)
+    color: var(--gray)
+
+    &__label
+        display: block
+        margin-top: 6px
+        font-family: "Fira Code", monospace
+        font-size: 9.5px
+        letter-spacing: .02em
+        color: var(--gray)
+        white-space: nowrap
+
+// 3D isometric diagrams (see components/Deco.js)
+.bp-iso
+    display: block
+    width: 100%
+    height: auto
+    overflow: visible
+
+    polygon, line
+        stroke: color-mix(in srgb, var(--gray) 75%, transparent)
+        stroke-width: 1
+        stroke-linejoin: round
+        vector-effect: non-scaling-stroke
+
+    .t
+        fill: var(--background)
+
+    .s
+        fill: color-mix(in srgb, var(--gray) 7%, var(--background))
+
+    .s2
+        fill: color-mix(in srgb, var(--gray) 13%, var(--background))
+
+    .f
+        fill: color-mix(in srgb, var(--gray) 22%, var(--background))
+
+    .r
+        fill: color-mix(in srgb, var(--primary) 28%, var(--background))
+        stroke: var(--primary)
+
+    .d
+        fill: none
+        stroke-dasharray: 3 3
+
+    .g
+        stroke-opacity: .45
+
+    .red
+        stroke: var(--primary)
+        stroke-width: 1.3

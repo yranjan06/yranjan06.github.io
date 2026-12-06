@@ -1,0 +1,340 @@
+// Blueprint look for /blog: header sheet, numbered post rows, and the
+// reading view (back link, meta, table of contents, content blocks).
+$line: color-mix(in srgb, var(--gray) 22%, transparent)
+$line-soft: color-mix(in srgb, var(--gray) 12%, transparent)
+
+.page--blog
+    overflow-x: clip
+
+    .content
+        gap: 0
+
+    // frame lines only on the list view; the reading view is wider than the
+    // column and has its own borders, so lines there would cut through text
+    .content:has(.blog-layout:not(.blog-layout--full-screen))
+        background-image: linear-gradient($line, $line), linear-gradient($line, $line)
+        background-size: 1px 100%, 1px 100%
+        background-position: left top, right top
+        background-repeat: no-repeat
+        background-origin: content-box
+        background-clip: content-box
+
+    // list view stacks: header sheet, band, posts
+    .blog-layout:not(.blog-layout--full-screen)
+        display: flex
+        flex-direction: column
+        gap: 0
+        width: 100%
+        max-width: none
+
+    .blog-layout:not(.blog-layout--full-screen)
+        padding: 0
+
+    .blog-main.bp-blog
+        width: 100%
+        max-width: none
+        padding: 0
+        border: none
+
+    // list view uses the same column width as the home page
+    @media (min-width: 1024px)
+        .content:has(.blog-layout:not(.blog-layout--full-screen))
+            max-width: 820px
+            padding-left: 28px
+            padding-right: 28px
+            box-sizing: border-box
+
+// ---------- header sheet ----------
+.bp-blog-head
+    display: grid
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr)
+    border-top: 1px solid $line
+    border-bottom: 1px solid $line
+    font-family: "Fira Code", monospace
+
+    &__id
+        display: grid
+        grid-template-columns: auto minmax(0, 1fr)
+        gap: 14px 16px
+        padding: 20px 16px
+        align-items: center
+
+    &__logo
+        display: grid
+        place-items: center
+        width: 44px
+        height: 44px
+        border: 1px solid $line
+
+    &__title
+        margin: 0
+        font-size: 22px
+        font-weight: 600
+
+    &__subtitle
+        margin: 4px 0 0
+        font-size: 12.5px
+        color: var(--gray)
+
+    &__social
+        grid-column: 1 / -1
+        display: flex
+        gap: 8px
+
+    &__icon
+        display: grid
+        place-items: center
+        width: 32px
+        height: 32px
+        border: 1px solid $line
+        font-size: 13px
+        font-weight: 600
+        color: var(--gray)
+        transition: border-color .2s, background-color .2s
+
+        img
+            width: 16px
+            height: 16px
+
+        &:hover
+            border-color: var(--primary)
+            background: color-mix(in srgb, var(--primary) 10%, transparent)
+
+    &__stats
+        display: grid
+        grid-template-columns: repeat(3, minmax(0, 1fr))
+        border-left: 1px solid $line
+
+    &__stat
+        display: flex
+        flex-direction: column
+        justify-content: center
+        gap: 4px
+        padding: 16px
+        font-size: 12px
+        color: var(--gray)
+        transition: background-color .2s
+
+        & + &
+            border-left: 1px dashed $line
+
+        span
+            font-size: 28px
+            font-weight: 600
+            line-height: 1
+            color: var(--white)
+
+        &:hover
+            background: color-mix(in srgb, var(--gray) 5%, transparent)
+
+            span
+                color: var(--primary)
+
+// ---------- post rows ----------
+.bp-blog
+    font-family: "Fira Code", monospace
+
+    .bp-sec__head
+        margin-bottom: 18px
+
+        .h2
+            margin-right: 112px
+            font-size: 22px
+
+.bp-posts
+    border-top: 1px solid $line
+
+.bp-post
+    display: grid
+    grid-template-columns: 150px minmax(0, 1fr)
+    border-bottom: 1px solid $line
+    transition: background-color .2s
+
+    &:hover
+        background: color-mix(in srgb, var(--gray) 4%, transparent)
+
+    &__side
+        display: flex
+        flex-direction: column
+        gap: 4px
+        padding: 18px 16px
+        border-right: 1px dashed $line
+        font-size: 11.5px
+        color: var(--gray)
+
+    &__index
+        font-size: 11px
+        color: var(--primary)
+
+    &__main
+        display: flex
+        flex-direction: column
+        gap: 10px
+        padding: 18px 16px
+        min-width: 0
+
+    &__title
+        margin: 0
+        font-size: 16px
+        font-weight: 600
+        line-height: 1.4
+
+        a:hover
+            color: var(--primary)
+
+    &__excerpt
+        margin: 0
+        font-size: 13px
+        line-height: 1.65
+        color: var(--gray)
+        display: -webkit-box
+        -webkit-line-clamp: 3
+        -webkit-box-orient: vertical
+        overflow: hidden
+
+    &__foot
+        display: flex
+        justify-content: space-between
+        align-items: center
+        gap: 12px
+        flex-wrap: wrap
+
+        .bp-badge:hover
+            border-color: var(--primary)
+            color: var(--white)
+
+    &__read
+        font-size: 12.5px
+        text-decoration: underline
+        text-underline-offset: 3px
+
+        &:hover
+            color: var(--primary)
+
+    &--locked
+        .bp-post__title
+            color: var(--gray)
+
+.bp-blog-empty
+    padding: 32px 16px
+    border-top: 1px solid $line
+    border-bottom: 1px solid $line
+    font-size: 13px
+
+    p
+        margin: 0 0 12px
+
+.bp-blog-back
+    font-size: 12.5px
+    text-decoration: underline
+    text-underline-offset: 3px
+
+    &:hover
+        color: var(--primary)
+
+// ---------- reading view ----------
+.page--blog
+    .blog-post-nav__back
+        display: inline-flex
+        align-items: center
+        gap: 8px
+        padding: 6px 12px
+        border: 1px solid $line
+        background: transparent
+        color: var(--gray)
+        font-family: "Fira Code", monospace
+        font-size: 12.5px
+        cursor: pointer
+        transition: border-color .2s, color .2s
+
+        &:hover
+            border-color: var(--primary)
+            color: var(--white)
+
+    .blog-post--full
+        .blog-post__title
+            font-family: "Fira Code", monospace
+            font-weight: 600
+            letter-spacing: -.01em
+
+        .blog-post__meta
+            padding: 10px 0
+            border-top: 1px solid $line
+            border-bottom: 1px solid $line
+            font-family: "Fira Code", monospace
+            color: var(--gray)
+
+        .blog-post__category
+            color: var(--primary)
+
+    .blog-post__content
+        pre
+            border: 1px solid $line
+            border-radius: 0
+            background: color-mix(in srgb, var(--gray) 5%, transparent)
+
+        :not(pre) > code
+            padding: 0 4px
+            border: 1px solid $line
+            border-radius: 0
+            background: transparent
+
+        blockquote
+            border-left: 2px solid var(--primary)
+            background: color-mix(in srgb, var(--gray) 4%, transparent)
+
+        table
+            border-collapse: collapse
+
+        th, td
+            border: 1px solid $line
+
+        hr
+            border: none
+            border-top: 1px solid $line
+
+    .blog-toc__content
+        border: 1px solid $line
+        background: color-mix(in srgb, var(--background) 85%, transparent)
+        border-radius: 0
+        scrollbar-width: thin
+        scrollbar-color: color-mix(in srgb, var(--gray) 35%, transparent) transparent
+
+    .blog-toc__title
+        font-family: "Fira Code", monospace
+        font-size: 12px
+        font-weight: 600
+        text-transform: lowercase
+        padding-bottom: 8px
+        border-bottom: 1px solid $line
+
+        &::before
+            content: "# "
+            color: var(--primary)
+
+    .blog-toc__link
+        border-left: 1px solid $line
+        padding-left: 10px
+        font-family: "Fira Code", monospace
+        transition: color .2s, border-color .2s
+
+        &:hover, &.active
+            border-left-color: var(--primary)
+            color: var(--white)
+
+@media (max-width: 700px)
+    .bp-blog-head
+        grid-template-columns: minmax(0, 1fr)
+
+        &__stats
+            border-left: none
+            border-top: 1px solid $line
+
+    .bp-post
+        grid-template-columns: minmax(0, 1fr)
+
+        &__side
+            flex-direction: row
+            gap: 12px
+            padding-bottom: 0
+            border-right: none

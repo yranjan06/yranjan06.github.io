@@ -6,6 +6,9 @@
 @use '../blocks/home/projects'
 @use '../blocks/home/quote'
 @use '../blocks/home/skills'
+@use '../blocks/home/frame'
+@use '../blocks/home/sections'
+@use '../blocks/blog/blueprint'
 
 @use '../components/project'
 @use '../components/skillBlock'
@@ -28,32 +31,6 @@
         .button
             padding: 5px 10px
             font-size: 11px
-
-        .hero
-            gap: 16px
-
-            &__title
-                font-size: 24px
-
-            &__description
-                font-size: 12px
-                margin-top: 16px
-                margin-bottom: 16px
-
-            &__image
-                max-width: 330px
-
-            &__logo
-                width: 20vmin
-
-            .dots
-                width: 7vmin
-                left: 77%
-                top: 70%
-
-            &__status
-                font-size: 11px
-                padding: 4px 7px
 
         .quote
             width: 100%
@@ -394,7 +371,7 @@
     position: relative
     border-radius: 8px
     overflow: hidden
-    background: rgba(30, 33, 40, 0.75)
+    background: rgba(10, 10, 10, 0.75)
     backdrop-filter: blur(10px)
     border: 1px solid transparent
     transition: all 0.3s ease
@@ -440,8 +417,8 @@
             grid-template-columns: 1fr
 
     &__metric
-        border: 1px solid hsl(219, 14%, 40%)
-        background-color: hsl(218, 12%, 25%)
+        border: 1px solid hsl(240, 7%, 24%)
+        background-color: hsl(240, 8%, 14%)
         border-radius: 4px
         color: var(--gray)
         padding: 8px
@@ -506,19 +483,6 @@
         padding-left: 56px
         padding-right: 14px
         box-sizing: border-box
-
-    .hero
-        .dots
-            width: 16vmin
-
-        &__logo
-            width: 68vmin
-            top: 8%
-            left: 10%
-
-        &__image
-            position: relative
-            z-index: 2
 
     .quote
         width: min(100%, 860px)
@@ -598,9 +562,6 @@
 
         @media (max-width: $mobileScreen)
             columns: 3
-
-    .illustrations__logo
-        width: 42vmin
 
     .contacts
         width: 100%

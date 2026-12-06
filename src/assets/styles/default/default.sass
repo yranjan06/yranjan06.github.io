@@ -1,9 +1,14 @@
 
 html
     background-color: var(--background)
+    // dark native scrollbars and form controls
+    color-scheme: dark
 
 body
     background-color: var(--background)
+    background-image: radial-gradient(color-mix(in srgb, var(--gray) 9%, transparent) 1px, transparent 1.2px), radial-gradient(ellipse 120% 70% at 50% 0%, color-mix(in srgb, var(--gray) 5%, transparent), transparent 70%)
+    background-size: 22px 22px, 100% 100%
+    background-attachment: fixed
     color: var(--white)
     font-family: "Fira Code", monospace
     display: flex

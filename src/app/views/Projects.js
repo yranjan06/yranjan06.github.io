@@ -1,13 +1,15 @@
 import Path from "../components/Path.js";
-import ProjectList from "../components/ProjectList.js";
-import GenAi from "../blocks/home/GenAi.js";
 import projects from "../consts/projects.js";
 import { getProjectDetails } from "../consts/projectDetails.js";
 import techs from "../consts/techs.js";
+import { Inference, Work, Hackathons, EarlierWork } from "../blocks/home/Sections.js";
+import decorate from "../components/Deco.js";
 
 import "styles/pages/projects.sass"
 
-import "styles/pages/projects.sass"
+const Band = (n) => /*html*/ `
+    <div class="bp-band" aria-hidden="true"><span>${String(n).padStart(2, "0")}</span></div>
+`;
 
 const renderProjectDetail = (projectId, t2) => {
     const project = projects.find(p => p.id === projectId);
@@ -137,11 +139,12 @@ export default (t, t2) => {
         return renderProjectDetail(currentHash, t2);
     }
 
+    // Old detail pages (/projects#id) still open above; the list itself now
+    // shows only work from the portfolio context (consts/portfolio.js).
+    const sections = [Inference(), Work(), Hackathons(), EarlierWork()];
+
     return /*html*/ `
         ${Path({ description: t.description })}
-        ${GenAi()}
-        ${ProjectList({ title: t.major, filter: (p) => p.isMajor && !p.isGenAiOnly }, t2.projects)}
-        ${ProjectList({ title: t.decent, filter: (p) => !p.isSmall && !p.isMajor && !p.isGenAiOnly }, t2.projects)}
-        ${ProjectList({ title: t.small, filter: (p) => p.isSmall && !p.isInProgress && !p.isGenAiOnly }, t2.projects)}
+        ${decorate(sections, 2).map((html, i) => `${Band(i + 1)}${html}`).join("")}
     `;
 };

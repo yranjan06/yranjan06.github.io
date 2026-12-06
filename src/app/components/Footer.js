@@ -26,7 +26,7 @@ export default (t) => {
                         </div>
                     </div>
                 </div>
-                <div class="footer__copyright">© ${t.copyright}</div>
+                <div class="footer__copyright">© ${t.copyright.replace(/\d{4}/, new Date().getFullYear())}</div>
             </div>
 
         </footer>

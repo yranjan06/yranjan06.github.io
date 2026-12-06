@@ -17,21 +17,30 @@ export default () => {
     if (!featuredNotes.length) return "";
 
     return /*html*/ `
-        <section class="notes">
-            <div class="notes__header">
+        <section class="bp-sec bp-blog" id="blogs">
+            <div class="bp-sec__head">
                 <h2 class="h2">blogs</h2>
-                <a class="notes__link" href="/blog">View all ~~></a>
+                <span class="bp-sec__meta">(${featuredNotes.length})</span>
+                <a class="bp-sec__link" href="/blog">View all ~~></a>
             </div>
-            <div class="notes__list">
+            <div class="bp-posts">
                 ${featuredNotes
                     .map(
-                        (post) => /*html*/ `
-                            <article class="note-card">
-                                <div class="note-card__meta">${formatDate(post.date)} | ${post.readTime} min read</div>
-                                <h3 class="note-card__title">
-                                    <a href="/blog#${post.slug}">${post.title}</a>
-                                </h3>
-                                <p class="note-card__excerpt">${post.excerpt}</p>
+                        (post, i) => /*html*/ `
+                            <article class="bp-post">
+                                <div class="bp-post__side">
+                                    <span class="bp-post__index">${String(i + 1).padStart(2, "0")}</span>
+                                    <span class="bp-post__date">${formatDate(post.date)}</span>
+                                    <span class="bp-post__time">${post.readTime} min read</span>
+                                </div>
+                                <div class="bp-post__main">
+                                    <h3 class="bp-post__title"><a href="/blog#${post.slug}">${post.title}</a></h3>
+                                    <p class="bp-post__excerpt">${post.excerpt}</p>
+                                    <div class="bp-post__foot">
+                                        <div class="bp-badges">${post.categories.map((c) => `<span class="bp-badge">${c}</span>`).join("")}</div>
+                                        <a class="bp-post__read" href="/blog#${post.slug}">read -></a>
+                                    </div>
+                                </div>
                             </article>
                         `
                     )

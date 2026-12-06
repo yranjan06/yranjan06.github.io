@@ -10,7 +10,7 @@ const media = {
         name: "ranjan",
     },
     github: "yranjan06",
-    X: "@i_mranjan",
+    X: "i_mranjan", // TODO VERIFY: CLAUDE.md lists x.com/imranjan
     
     email: "ranjanydv.code@gmail.com"
 

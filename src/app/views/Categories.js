@@ -1,33 +1,14 @@
+import { blogPosts } from "../consts/blogPosts.js";
 import "styles/pages/categories.sass";
 
 export default (t) => {
-  const tags = [
-    { text: 'Deep Learning', size: 'small' },
-    { text: 'Neural Networks', size: 'xlarge' },
-    { text: 'Computer Vision', size: 'small' },
-    { text: 'NLP', size: 'medium' },
-    { text: 'Reinforcement Learning', size: 'small' },
-    { text: 'GANs', size: 'small' },
-    { text: 'PyTorch', size: 'small' },
-    { text: 'TensorFlow', size: 'small' },
-    { text: 'Scikit-learn', size: 'small' },
-    { text: 'Data Pipelines', size: 'medium' },
-    { text: 'ETL', size: 'small' },
-    { text: 'Apache Spark', size: 'small' },
-    { text: 'Apache Kafka', size: 'xlarge' },
-    { text: 'Data Warehousing', size: 'small' },
-    { text: 'Big Data', size: 'xlarge' },
-    { text: 'SQL', size: 'small' },
-    { text: 'NoSQL', size: 'small' },
-    { text: 'Docker', size: 'small' },
-    { text: 'Kubernetes', size: 'medium' },
-    { text: 'Cloud Computing', size: 'xlarge' },
-    { text: 'Web Scraping', size: 'small' },
-    { text: 'Stream Processing', size: 'medium' },
-    { text: 'Feature Engineering', size: 'small' },
-    { text: 'Model Deployment', size: 'small' },
-    { text: 'MLOps', size: 'small' }
-  ];
+  // built from the real posts, so every link leads to at least one post
+  const counts = {};
+  blogPosts.forEach((post) => post.categories.forEach((name) => { counts[name] = (counts[name] || 0) + 1; }));
+  const sizeFor = (n) => (n >= 4 ? "xlarge" : n === 3 ? "large" : n === 2 ? "medium" : "small");
+  const tags = Object.entries(counts)
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([text, n]) => ({ text, size: sizeFor(n), n }));
 
   const getSizeClass = (size) => {
     const sizeMap = {
@@ -65,7 +46,7 @@ export default (t) => {
             class="tag-cloud__button tag-underline ${getSizeClass(tag.size)}"
             data-tag="${tag.text}"
           >
-            ${tag.text}
+            ${tag.text} <sup class="tag-cloud__count">${tag.n}</sup>
           </a>
         `).join('')}
       </div>

@@ -7,6 +7,7 @@ import replacePath from "./helpers/replacePath";
 import lazyLoader from "./helpers/lazyLoading";
 import initGiscus from "./helpers/initGiscus";
 import applyDesktopMobileMode from "./helpers/applyDesktopMobileMode";
+import initHero from "./helpers/initHero";
 
 import "styles/styles.sass";
 
@@ -23,6 +24,7 @@ async function render() {
     );
 
     applyDesktopMobileMode();
+    initHero();
 
     // Reinitialize lazy loading and giscus after content change
     setTimeout(() => {

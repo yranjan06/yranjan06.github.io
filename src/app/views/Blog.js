@@ -23,60 +23,29 @@ export default (t) => {
     const currentPost = currentHash ? getPostBySlug(currentHash) : null;
 
     const renderSidebar = () => /*html*/ `
-        <aside class="blog-sidebar">
-            <div class="blog-sidebar__profile">
-                <!-- Profile Icon -->
-                <div class="blog-sidebar__avatar">
-                    <svg width="40" height="40" viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <!-- Outer L-shaped path -->
-                    <path d="M 1 50 L 1 1 L 51 1 L 51 25 L 38 25 L 38 12 L 13 12 L 13 51 L 1 51" 
-                            fill="white" 
-                            stroke="white" 
-                            stroke-width="" 
-                            stroke-linejoin="round" 
-                            stroke-linecap="round"/>
-                    
-                    <!-- Inner rectangular path -->
-                    <path d="M 21 25 L 34 25 L 34 38 L 51 38 L 51 51 L 21 51 Z" 
-                            fill="none" 
-                            stroke="white" 
-                            stroke-width="1" 
-                            stroke-linejoin="round" 
-                            stroke-linecap="round"/>
-                    </svg>
+        <aside class="bp-blog-head">
+            <div class="bp-blog-head__id">
+                <span class="bp-blog-head__logo" aria-hidden="true">
+                    <img src="/images/logo.svg" alt="" width="22" height="22">
+                </span>
+                <div>
+                    <h1 class="bp-blog-head__title">Ranjan's Blog</h1>
+                    <p class="bp-blog-head__subtitle">For learning more and more, for the way to lose day by day</p>
                 </div>
-                <h1 class="blog-sidebar__title">Ranjan's Blog</h1>
-                <p class="blog-sidebar__subtitle">
-                    For learning more and more, for the way to lose day by day
-                </p>
-                <div class="blog-sidebar__social">
-                    <a href="https://github.com" class="blog-sidebar__social-link">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M12 2C6.477 2 2 6.477 2 12c0 4.411 2.866 8.158 6.84 9.489.5.09.682-.218.682-.484 0-.237-.009-.868-.014-1.7-.278.048-.999.199-1.201.199-.548 0-1.28-.686-1.554-1.385-.453-1.156-1.11-1.465-1.11-1.465-.908-.62.069-.607.069-.607 1.004.07 1.532 1.03 1.532 1.03.89 1.528 2.336 1.085 2.903.83.091-.645.347-1.085.632-1.336-2.22-.252-4.555-1.11-4.555-4.944 0-1.091.39-1.984 1.029-2.684-.103-.252-.447-1.27.098-2.65 0 0 .84-.269 2.75 1.028a9.584 9.584 0 015 0c1.91-1.297 2.75-1.028 2.75-1.028.546 1.38.202 2.398.098 2.65.64.7 1.029 1.593 1.029 2.684 0 3.843-2.336 4.691-4.566 4.935.359.309.678.919.678 1.854 0 1.336-.012 2.416-.012 2.744 0 .267.18.578.688.484C19.136 20.158 22 16.411 22 12c0-5.523-4.477-10-10-10z"/>
-                        </svg>
-                    </a>
-                    <a href="https://linkedin.com" class="blog-sidebar__social-link">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.763s.784-1.763 1.75-1.763 1.75.79 1.75 1.763-.784 1.763-1.75 1.763zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/>
-                        </svg>
-                    </a>
+                <div class="bp-blog-head__social">
+                    <a class="bp-blog-head__icon" href="https://github.com/yranjan06" aria-label="GitHub"><img src="/images/icons/github.svg" alt=""></a>
+                    <!-- TODO VERIFY linkedin url -->
+                    <a class="bp-blog-head__icon" href="https://linkedin.com/in/yranjan09" aria-label="LinkedIn"><img src="/images/icons/linkedin.svg" alt=""></a>
+                    <a class="bp-blog-head__icon" href="https://medium.com/@ranjanydv.code" aria-label="Medium">M</a>
                 </div>
             </div>
-            <div class="blog-sidebar__stats">
-                <div class="blog-sidebar__stat">
-                    <a href="/blog" class="blog-sidebar__stat-label">Posts</a>
-                    <span class="blog-sidebar__stat-value">${blogPosts.length}</span>
-                </div>
-                <div class="blog-sidebar__stat">
-                    <a href="/categories" class="blog-sidebar__stat-label">Categories</a>
-                    <span class="blog-sidebar__stat-value">${categories.length}</span>
-                </div>
-                <div class="blog-sidebar__stat">
-                    <a href="/tags" class="blog-sidebar__stat-label">Tags</a>
-                    <span class="blog-sidebar__stat-value">${tags.length}</span>
-                </div>
+            <div class="bp-blog-head__stats">
+                <a class="bp-blog-head__stat" href="/blog"><span>${blogPosts.length}</span>posts</a>
+                <a class="bp-blog-head__stat" href="/categories"><span>${categories.length}</span>categories</a>
+                <a class="bp-blog-head__stat" href="/tags"><span>${tags.length}</span>tags</a>
             </div>
         </aside>
+        <div class="bp-band" aria-hidden="true"><span>01</span></div>
     `;
 
     // Function to extract headings for Table of Contents
@@ -166,95 +135,61 @@ export default (t) => {
         `;
     };
 
+    const fmtDate = (date) =>
+        new Date(`${date}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+
+    const backLink = (href, label) => /*html*/ `
+        <a href="${href}" class="bp-blog-back">&lt;- ${label}</a>
+    `;
+
     const renderPostList = () => {
         if (postsToRender.length === 0) {
-            return `
-                <main class="blog-main">
-                    <div class="no-posts">
-                        <h2>No posts found in this category.</h2>
-                        <a href="/categories" class="blog-post-nav__back">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M19 12H5"/>
-                                <path d="M12 19l-7-7 7-7"/>
-                            </svg>
-                            Back to all Categories
-                        </a>
+            return /*html*/ `
+                <main class="blog-main bp-blog">
+                    <div class="bp-blog-empty">
+                        <p>No posts found here yet.</p>
+                        ${backLink("/categories", "all categories")}
                     </div>
                 </main>
             `;
         }
 
+        const filter = category ? `category: ${category}` : tag ? `tag: ${tag}` : "";
+
         return /*html*/ `
-        <main class="blog-main">
-            ${category ? `
-                <div class="blog-post-nav">
-                    <a href="/blog" class="blog-post-nav__back">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M19 12H5"/>
-                            <path d="M12 19l-7-7 7-7"/>
-                        </svg>
-                        Back to all posts
-                    </a>
-                </div>
-            ` : ''}
-            ${tag ? `
-                <div class="blog-post-nav">
-                    <a href="/blog" class="blog-post-nav__back">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M19 12H5"/>
-                            <path d="M12 19l-7-7 7-7"/>
-                        </svg>
-                        Back to all posts
-                    </a>
-                </div>
-            ` : ''}
-            ${postsToRender.map((post, index) => `
-                <article class="blog-post ${index < postsToRender.length - 1 ? 'blog-post--with-border' : ''} ${post.locked ? 'blog-post--locked' : ''}">
-                    <h2 class="blog-post__title">
-                        ${post.locked ? `
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="margin-right: 8px; vertical-align: middle;">
-                                <path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/>
-                            </svg>
-                        ` : ''}
-                        ${post.title}
-                    </h2>
-                    <div class="blog-post__meta">
-                        <div class="blog-post__meta-item">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                                <path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM7 10h5v5H7z"/>
-                            </svg>
-                            <span>Published on ${post.date}</span>
-                        </div>
-                        <div class="blog-post__meta-divider">|</div>
-                        <div class="blog-post__meta-item">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
-                            </svg>
-                            <span>Classified in ${post.categories.map(cat => `<a href="/blog?category=${encodeURIComponent(cat)}" class="blog-post__category">${cat}</a>`).join(', ')}</span>
-                        </div>
-                        <div class="blog-post__meta-divider">|</div>
-                        <div class="blog-post__meta-item">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
-                            </svg>
-                            <span>${post.readTime} min read</span>
+        <main class="blog-main bp-blog">
+            <div class="bp-sec__head">
+                <h2 class="h2">posts</h2>
+                <span class="bp-sec__meta">(${postsToRender.length})${filter ? ` &middot; ${filter}` : ""}</span>
+                ${filter ? `<a class="bp-sec__link" href="/blog">clear filter</a>` : ""}
+            </div>
+            <div class="bp-posts">
+            ${postsToRender.map((post, index) => /*html*/ `
+                <article class="bp-post ${post.locked ? "bp-post--locked" : ""}">
+                    <div class="bp-post__side">
+                        <span class="bp-post__index">${String(index + 1).padStart(2, "0")}</span>
+                        <span class="bp-post__date">${fmtDate(post.date)}</span>
+                        <span class="bp-post__time">${post.readTime} min read</span>
+                    </div>
+                    <div class="bp-post__main">
+                        <h3 class="bp-post__title">
+                            ${post.locked
+                                ? `<span>${post.title}</span>`
+                                : `<a href="#${post.slug}" onclick="setTimeout(() => window.location.reload(), 100)">${post.title}</a>`}
+                        </h3>
+                        <p class="bp-post__excerpt">${post.excerpt}</p>
+                        <div class="bp-post__foot">
+                            <div class="bp-badges">
+                                ${post.categories.map(cat => `<a class="bp-badge" href="/blog?category=${encodeURIComponent(cat)}">${cat}</a>`).join("")}
+                            </div>
+                            ${post.locked
+                                ? `<span class="bp-status bp-status--wip">coming soon</span>`
+                                : `<a class="bp-post__read" href="#${post.slug}" onclick="setTimeout(() => window.location.reload(), 100)">read -></a>`}
                         </div>
                     </div>
-                    <p class="blog-post__excerpt">${post.excerpt}</p>
-                    ${post.locked ? `
-                        <div class="blog-post__locked-notice">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" style="margin-right: 8px;">
-                                <path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/>
-                            </svg>
-                            <span>Working on this article - Coming soon!</span>
-                        </div>
-                    ` : `
-                        <a href="#${post.slug}" class="blog-post__read-more" onclick="setTimeout(() => window.location.reload(), 100)">
-                            Read the full text &raquo;
-                        </a>
-                    `}
                 </article>
-            `).join('')}
+            `).join("")}
+            </div>
         </main>
     `;
     }

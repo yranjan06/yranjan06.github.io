@@ -1,5 +1,9 @@
 @use '../default/variables' as *
 @use '../components/blog-post-nav'
+// blueprint theme; its selectors are more specific than the base rules below
+@use '../blocks/home/frame'
+@use '../blocks/home/sections'
+@use '../blocks/blog/blueprint'
 
 // Hide left media icons when viewing full blog post
 body:has(.blog-layout--full-screen) .media-header

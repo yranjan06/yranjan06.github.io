@@ -22,29 +22,33 @@
             columns: 1
     
 
-    &__illustrations, &__list
+    &__list
         flex: 1 1 0
+
+    &__illustrations
+        flex: 0 0 220px
 
 .illustrations
     position: relative
-    min-width: 300px
-    min-height: 300px
+    min-width: 220px
+    min-height: 220px
 
     &__logo
-        width: 14vmin
-        top: 30%
-        position: absolute
-        left: 70%
-
-    .dots:nth-of-type(2)
-        width: 16vmin
-        top: 70%
-        left: 10%
+        width: 88px
+        top: 34%
+        left: 71%
+        transform: translate(-50%, -50%)
         position: absolute
 
     .dots:nth-of-type(1)
-        width: 10vmin
-        top: 20%
-        left: 40%
+        width: 42px
+        top: 22%
+        left: 26%
+        position: absolute
+
+    .dots:nth-of-type(2)
+        width: 74px
+        top: 66%
+        left: 0
         position: absolute
     
