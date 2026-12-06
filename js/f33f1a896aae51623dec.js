@@ -1,117 +1,19 @@
 "use strict";
-(self["webpackChunkportfolio"] = self["webpackChunkportfolio"] || []).push([[588],{
+(self["webpackChunkportfolio"] = self["webpackChunkportfolio"] || []).push([[847],{
 
-/***/ 588
+/***/ 847
 (__unused_webpack_module, __webpack_exports__, __webpack_require__) {
 
-// ESM COMPAT FLAG
 __webpack_require__.r(__webpack_exports__);
-
-// EXPORTS
-__webpack_require__.d(__webpack_exports__, {
-  "default": () => (/* binding */ Projects)
-});
-
-// EXTERNAL MODULE: ./src/app/components/Path.js
-var Path = __webpack_require__(778);
-// EXTERNAL MODULE: ./src/app/components/ProjectList.js + 1 modules
-var ProjectList = __webpack_require__(340);
-;// ./src/app/blocks/home/GenAi.js
-const genAiProjects = [
-    {
-        title: "Document Intelligence",
-        eyebrow: "RAG assistant | Hybrid retrieval | RAGAS evaluated",
-        description: "Production-style RAG system that ingests PDFs, stores embeddings in ChromaDB, retrieves context with Vector + BM25 search, and answers through Groq Llama 3.3.",
-        href: "/projects#rag-assistant",
-        youtube: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-        metrics: [
-            { label: "Faithfulness", value: "0.89" },
-            { label: "Answer Relevancy", value: "0.85" },
-            { label: "Context Precision", value: "0.88" },
-        ],
-        techs: ["PyMuPDF", "FastEmbed", "ChromaDB", "BM25", "Groq Llama 3.3", "FastAPI", "Streamlit", "RAGAS"],
-    },
-    {
-        title: "Voice AI Agent",
-        eyebrow: "Voice assistant | Tool execution | Human-in-the-loop",
-        description: "Voice controlled local AI agent that accepts mic or uploaded audio, transcribes with Groq Whisper, classifies intent in 3 tiers, executes sandboxed tools, and displays results in Gradio.",
-        href: "/projects#ai-voice-assistant",
-        youtube: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-        metrics: [
-            { label: "STT latency", value: "Sub-2s" },
-            { label: "Intent classifier", value: "3-tier" },
-            { label: "Session memory", value: "10 turns" },
-        ],
-        techs: ["Groq Whisper", "Groq Llama 3.3", "Gradio", "DuckDuckGo", "Python", "Regex", "Session Memory", "Sandboxed file ops"],
-    },
-    {
-        title: "WEBGhosting MCP",
-        eyebrow: "Browser MCP | Stealth Playwright | Voice-controlled web agent",
-        description: "Go-based MCP server that wraps Playwright so AI agents can browse the live web, perceive DOM context, run extraction tasks, manage tabs, and operate through a Sarvam voice wrapper.",
-        href: "/projects#webghosting-mcp",
-        youtube: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-        metrics: [
-            { label: "MCP tools", value: "34" },
-            { label: "Stealth scripts", value: "22" },
-            { label: "Execution model", value: "3-tier" },
-        ],
-        techs: ["Go", "Playwright", "MCP", "Sarvam Voice", "LLM Orchestrator", "Stealth Engine", "Multi-tab Browser", "JSON extraction"],
-    },
-];
-
-/* harmony default export */ const GenAi = (() => /*html*/ `
-    <section class="notes gen-ai">
-        <div class="notes__header">
-            <h2 class="h2">dl // gen ai</h2>
-            <div class="gen-ai__subtitle">featured ai/ml projects</div>
-        </div>
-        <div class="gen-ai__list">
-            ${genAiProjects
-                .map(
-                    (project) => /*html*/ `
-                        <div class="project gen-ai-card">
-                            <ul class="project__techs">
-                                ${project.techs
-                                    .map((tech) => `<li class="project__tech">${tech}</li>`)
-                                    .join("")}
-                            </ul>
-                            
-                            <div class="project__content">
-                                <div class="gen-ai-card__eyebrow">${project.eyebrow}</div>
-                                <div class="project__name">${project.title}</div>
-                                <div class="project__description">${project.description}</div>
-                                <div class="gen-ai-card__metrics">
-                                    ${project.metrics
-                                        .map(
-                                            (metric) => /*html*/ `
-                                                <span class="gen-ai-card__metric">
-                                                    <strong>${metric.value}</strong>
-                                                    ${metric.label}
-                                                </span>
-                                            `
-                                        )
-                                        .join("")}
-                                </div>
-                                <div class="project__links">
-                                    <a href="${project.href}" class="button">Details =></a>
-                                    <a href="${project.youtube}" target="_blank" rel="noopener noreferrer" class="button">Youtube =></a>
-                                </div>
-                            </div>
-                        </div>
-                    `
-                )
-                .join("")}
-        </div>
-    </section>
-`);
-
-// EXTERNAL MODULE: ./src/app/consts/projects.js
-var projects = __webpack_require__(635);
-// EXTERNAL MODULE: ./src/app/consts/projectDetails.js
-var projectDetails = __webpack_require__(852);
-// EXTERNAL MODULE: ./src/app/consts/techs.js
-var techs = __webpack_require__(928);
-;// ./src/app/views/Projects.js
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
+/* harmony export */ });
+/* harmony import */ var _components_Path_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(778);
+/* harmony import */ var _consts_projects_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(635);
+/* harmony import */ var _consts_projectDetails_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(852);
+/* harmony import */ var _consts_techs_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(928);
+/* harmony import */ var _blocks_home_Sections_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(982);
+/* harmony import */ var _components_Deco_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(44);
 
 
 
@@ -121,11 +23,13 @@ var techs = __webpack_require__(928);
 
 
 
-
+const Band = (n) => /*html*/ `
+    <div class="bp-band" aria-hidden="true"><span>${String(n).padStart(2, "0")}</span></div>
+`;
 
 const renderProjectDetail = (projectId, t2) => {
-    const project = projects/* default */.A.find(p => p.id === projectId);
-    const details = (0,projectDetails/* getProjectDetails */.ES)(projectId);
+    const project = _consts_projects_js__WEBPACK_IMPORTED_MODULE_1__/* ["default"] */ .A.find(p => p.id === projectId);
+    const details = (0,_consts_projectDetails_js__WEBPACK_IMPORTED_MODULE_2__/* .getProjectDetails */ .ES)(projectId);
     const projectName = t2.projects[projectId]?.name || projectId;
 
     if (!project || !details) {
@@ -165,7 +69,7 @@ const renderProjectDetail = (projectId, t2) => {
                     
                     <div class="project-detail__meta">
                         <div class="project-detail__techs">
-                            ${project.techs.map(tech => `<span class="project-detail__tech">${techs/* default */.A[tech]}</span>`).join('')}
+                            ${project.techs.map(tech => `<span class="project-detail__tech">${_consts_techs_js__WEBPACK_IMPORTED_MODULE_3__/* ["default"] */ .A[tech]}</span>`).join('')}
                         </div>
                     </div>
                     
@@ -242,21 +146,22 @@ const renderProjectDetail = (projectId, t2) => {
     `;
 };
 
-/* harmony default export */ const Projects = ((t, t2) => {
+/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = ((t, t2) => {
     // Check if we're viewing a specific project
     const currentHash = window.location.hash.slice(1); // Remove the # character
-    const currentProject = currentHash ? projects/* default */.A.find(p => p.id === currentHash) : null;
+    const currentProject = currentHash ? _consts_projects_js__WEBPACK_IMPORTED_MODULE_1__/* ["default"] */ .A.find(p => p.id === currentHash) : null;
 
     if (currentProject) {
         return renderProjectDetail(currentHash, t2);
     }
 
+    // Old detail pages (/projects#id) still open above; the list itself now
+    // shows only work from the portfolio context (consts/portfolio.js).
+    const sections = [(0,_blocks_home_Sections_js__WEBPACK_IMPORTED_MODULE_4__/* .Inference */ .g5)(), (0,_blocks_home_Sections_js__WEBPACK_IMPORTED_MODULE_4__/* .Work */ .Qj)(), (0,_blocks_home_Sections_js__WEBPACK_IMPORTED_MODULE_4__/* .Hackathons */ .bG)(), (0,_blocks_home_Sections_js__WEBPACK_IMPORTED_MODULE_4__/* .EarlierWork */ .og)()];
+
     return /*html*/ `
-        ${(0,Path/* default */.A)({ description: t.description })}
-        ${GenAi()}
-        ${(0,ProjectList/* default */.A)({ title: t.major, filter: (p) => p.isMajor && !p.isGenAiOnly }, t2.projects)}
-        ${(0,ProjectList/* default */.A)({ title: t.decent, filter: (p) => !p.isSmall && !p.isMajor && !p.isGenAiOnly }, t2.projects)}
-        ${(0,ProjectList/* default */.A)({ title: t.small, filter: (p) => p.isSmall && !p.isInProgress && !p.isGenAiOnly }, t2.projects)}
+        ${(0,_components_Path_js__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .A)({ description: t.description })}
+        ${(0,_components_Deco_js__WEBPACK_IMPORTED_MODULE_5__/* ["default"] */ .A)(sections, 2).map((html, i) => `${Band(i + 1)}${html}`).join("")}
     `;
 });
 

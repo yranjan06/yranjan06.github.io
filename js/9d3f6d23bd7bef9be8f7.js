@@ -1,7 +1,7 @@
 "use strict";
-(self["webpackChunkportfolio"] = self["webpackChunkportfolio"] || []).push([[548],{
+(self["webpackChunkportfolio"] = self["webpackChunkportfolio"] || []).push([[133],{
 
-/***/ 548
+/***/ 133
 (__unused_webpack_module, __webpack_exports__, __webpack_require__) {
 
 // ESM COMPAT FLAG
@@ -29,27 +29,6 @@ var Path = __webpack_require__(778);
         </section>
     `
 });
-// EXTERNAL MODULE: ./src/app/components/SkillBlock.js
-var SkillBlock = __webpack_require__(427);
-// EXTERNAL MODULE: ./src/app/consts/skills.js
-var skills = __webpack_require__(515);
-;// ./src/app/blocks/about/Skills.js
-
-
-
-/* harmony default export */ const Skills = ((t, t2) => {
-    return /*html*/`
-        <section class="skills">
-            <h2 class="h2">${t.title}</h2>
-            <div class="skills__content">
-                ${Object.keys(skills/* default */.A)
-                            .map((id) => (0,SkillBlock/* default */.A)({ id }, t2))
-                            .join("")}
-            </div>
-        </section>
-    `
-});
-
 ;// ./src/app/blocks/about/Facts.js
 /* harmony default export */ const Facts = ((t) => {
     return /*html*/`
@@ -69,6 +48,10 @@ var skills = __webpack_require__(515);
         </section>
     `
 });
+// EXTERNAL MODULE: ./src/app/blocks/home/Sections.js + 2 modules
+var Sections = __webpack_require__(982);
+// EXTERNAL MODULE: ./src/app/components/Deco.js
+var Deco = __webpack_require__(44);
 ;// ./src/app/views/About.js
 
 
@@ -77,12 +60,16 @@ var skills = __webpack_require__(515);
 
 
 
-/* harmony default export */ const views_About = ((t, locale) => {
+
+const Band = (n) => /*html*/ `
+    <div class="bp-band" aria-hidden="true"><span>${String(n).padStart(2, "0")}</span></div>
+`;
+
+/* harmony default export */ const views_About = ((t) => {
+    const sections = (0,Deco/* default */.A)([About(t.about), (0,Sections/* SkillRows */.Vt)(t.skills.title), Facts(t.facts)], 2);
     return /*html*/ `
         ${(0,Path/* default */.A)({ description: t.description })}
-        ${About(t.about)}
-        ${Skills(t.skills, locale.skills)}
-        ${Facts(t.facts)}
+        ${sections.map((html, i) => `${Band(i + 1)}${html}`).join("")}
     `;
 });
 

@@ -1,151 +1,219 @@
 "use strict";
 (self["webpackChunkportfolio"] = self["webpackChunkportfolio"] || []).push([[76],{
 
-/***/ 340
+/***/ 44
 (__unused_webpack_module, __webpack_exports__, __webpack_require__) {
 
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   A: () => (/* binding */ decorate)
+/* harmony export */ });
+// 3D isometric GPU / CUDA / inference diagrams for the empty gutter boxes
+// beside page sections. Each diagram is used at most once per page and only a
+// few boxes get one; the rest stay empty on purpose. Wide desktop only
+// (see .bp-zone in styles/blocks/home/frame.sass).
 
-// EXPORTS
-__webpack_require__.d(__webpack_exports__, {
-  A: () => (/* binding */ ProjectList)
-});
+/* ---------- tiny isometric engine ---------- */
+function iso(S = 9) {
+    let out = "";
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    const P = (x, y, z) => {
+        const X = (x - y) * S * 0.866;
+        const Y = (x + y) * S * 0.5 - z * S;
+        minX = Math.min(minX, X); maxX = Math.max(maxX, X);
+        minY = Math.min(minY, Y); maxY = Math.max(maxY, Y);
+        return [X, Y];
+    };
+    const fmt = (list) => list.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+    const poly = (list, cls) => { out += `<polygon points="${fmt(list)}" class="${cls}"/>`; };
+    const line = (a, b, cls = "g") => { out += `<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" class="${cls}"/>`; };
 
-// EXTERNAL MODULE: ./src/app/consts/projects.js
-var projects = __webpack_require__(635);
-// EXTERNAL MODULE: ./src/app/consts/websites.js
-var websites = __webpack_require__(175);
-// EXTERNAL MODULE: ./src/app/consts/techs.js
-var techs = __webpack_require__(928);
-// EXTERNAL MODULE: ./src/app/consts/media.js + 1 modules
-var media = __webpack_require__(934);
-;// ./src/app/components/Project.js
-
-
-
-
-
-function mapLinks(links, projectId) {
-    function map(link) {
-        // GitHub button links to internal project detail page
-        if (link === "github") {
-            return /*html*/ `<a href="/projects#${projectId}" class="button">Details =></a>`;
-        }
-
-        let href =
-            "https://" + (link === "live" ? "" : websites/* default */.A[link]) + links[link];
-
-        if (link === "figma") href = `https://figma.com/community/file/${links[link]}`
-
-        const className = link === "cached" ? "button__secondary" : "";
-        const name = `${link[0].toUpperCase()}${link.slice(1)}`;
-
-        return /*html*/ `<a href="${href}" target="_blank" rel="noopener noreferrer" class="button ${className}">${name} =></a>`;
-    }
-
-    return Object.keys(links).map(map).join("");
+    // solid box: front (y + d) face, right (x + w) face, top face
+    const box = (x, y, z, w, d, h, top = "t") => {
+        poly([P(x, y + d, z), P(x + w, y + d, z), P(x + w, y + d, z + h), P(x, y + d, z + h)], "s");
+        poly([P(x + w, y, z), P(x + w, y + d, z), P(x + w, y + d, z + h), P(x + w, y, z + h)], "s2");
+        poly([P(x, y, z + h), P(x + w, y, z + h), P(x + w, y + d, z + h), P(x, y + d, z + h)], top);
+    };
+    // flat outline on the floor at height z
+    const rect = (x, y, z, w, d, cls) => poly([P(x, y, z), P(x + w, y, z), P(x + w, y + d, z), P(x, y + d, z)], cls);
+    // grid lines on a top face
+    const topGrid = (x, y, z, w, d, step) => {
+        for (let i = step; i < w; i += step) line(P(x + i, y, z), P(x + i, y + d, z));
+        for (let j = step; j < d; j += step) line(P(x, y + j, z), P(x + w, y + j, z));
+    };
+    const render = () => {
+        const pad = 2;
+        const vb = [minX - pad, minY - pad, maxX - minX + pad * 2, maxY - minY + pad * 2].map((n) => n.toFixed(1)).join(" ");
+        return `<svg class="bp-iso" viewBox="${vb}" aria-hidden="true">${out}</svg>`;
+    };
+    return { P, poly, line, box, rect, topGrid, render };
 }
 
-/* harmony default export */ const Project = (({ id }, t) => {
-    const { hasImage, techs: projectTech, links } = projects/* default */.A.find(
-        (project) => project.id === id
-    );
+const int = (min, max) => Math.round(min + Math.random() * (max - min));
+const chance = (p) => Math.random() < p;
+const shuffle = (list) => {
+    const a = list.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+};
 
-    return /*html*/ `
-        <div class="project">
-            ${hasImage
-            ? `<img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3C/svg%3E" data-src="/images/projects/${id}.webp" alt="${t[id].name}" class="lazy-loading project__image" loading="lazy">`
-            : ""
-        }
-            
-            <ul class="project__techs">
-                ${projectTech
-            .map(
-                (tech) =>
-                            /*html*/ `<li class="project__tech">${techs/* default */.A[tech]}</li>`
-            )
-            .join("")}
-            </ul> 
+/* ---------- diagrams ---------- */
 
-            <div class="project__content">
-                <div class="project__name">${t[id].name}</div>
-                <div class="project__description">${t[id].description}</div>
-                <div class="project__links">${mapLinks(links, id)}</div>
-            </div>
-        </div> 
-    `;
-});
+// GPU die with an SM grid; busy SMs raised
+const gpuDie = () => {
+    const g = iso(8);
+    g.box(0, 0, 0, 14, 9, 1);
+    g.topGrid(0, 0, 1, 14, 9, 1.75);
+    for (let i = 0; i < 8; i++)
+        for (let j = 0; j < 5; j++)
+            if (chance(0.16)) g.box(i * 1.75 + 0.25, j * 1.75 + 0.25, 1, 1.25, 1.25, int(1, 3) * 0.4, "r");
+    return [g.render(), "gpu die · SM array"];
+};
 
-;// ./src/app/components/ProjectList.js
+// die and four HBM stacks on an interposer
+const dieHbm = () => {
+    const g = iso(7);
+    g.box(0, 0, 0, 22, 12, 0.6);
+    const stacks = [[1, 1], [1, 7.5], [17.5, 1], [17.5, 7.5]];
+    const back = stacks.filter(([, y]) => y < 5);
+    const front = stacks.filter(([, y]) => y > 5);
+    const stack = ([x, y]) => { for (let k = 0; k < 4; k++) g.box(x, y, 0.6 + k * 0.7, 3.5, 3.5, 0.55, k === 3 ? "f" : "t"); };
+    back.forEach(stack);
+    g.box(6.5, 2.5, 0.6, 9, 7, 1.4, "r");
+    g.topGrid(6.5, 2.5, 2, 9, 7, 1.5);
+    front.forEach(stack);
+    return [g.render(), "die + hbm on interposer"];
+};
 
+// CUDA grid of blocks, one block exploded into threads
+const cudaGrid = () => {
+    const g = iso(8);
+    const hot = [int(0, 2), int(0, 2)];
+    for (let i = 0; i < 3; i++)
+        for (let j = 0; j < 3; j++) g.box(i * 3, j * 3, 0, 2.4, 2.4, 0.5, i === hot[0] && j === hot[1] ? "r" : "t");
+    const cx = hot[0] * 3;
+    const cy = hot[1] * 3;
+    const z = 6.5;
+    g.line(g.P(cx, cy, 0.5), g.P(cx - 0.6, cy - 0.6, z), "d");
+    g.line(g.P(cx + 2.4, cy + 2.4, 0.5), g.P(cx + 3, cy + 3, z), "d");
+    for (let i = 0; i < 4; i++)
+        for (let j = 0; j < 4; j++) g.box(cx - 0.6 + i * 0.9, cy - 0.6 + j * 0.9, z, 0.6, 0.6, 0.6, chance(0.25) ? "r" : "f");
+    return [g.render(), "grid → block → threads"];
+};
 
+// tensor core: D = A x B + C as a gridded cube
+const tensorCore = () => {
+    const g = iso(10);
+    const n = 4;
+    g.box(0, 0, 0, n, n, n);
+    for (let i = 1; i < n; i++) {
+        g.line(g.P(i, 0, n), g.P(i, n, n));
+        g.line(g.P(0, i, n), g.P(n, i, n));
+        g.line(g.P(i, n, 0), g.P(i, n, n));
+        g.line(g.P(0, n, i), g.P(n, n, i));
+        g.line(g.P(n, i, 0), g.P(n, i, n));
+        g.line(g.P(n, 0, i), g.P(n, n, i));
+    }
+    const k = int(0, n - 1);
+    g.poly([g.P(k, n, n - 1), g.P(k + 1, n, n - 1), g.P(k + 1, n, n), g.P(k, n, n)], "r");
+    return [g.render(), "tensor core · D = A×B + C"];
+};
 
+// paged kv cache pool: two sequences, free slots dashed
+const kvPool = () => {
+    const g = iso(8);
+    g.box(0, 0, 0, 12, 6, 0.5);
+    const cells = [];
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 6; i++) cells.push([i, j]);
+    cells.forEach(([i, j]) => {
+        const x = i * 2 + 0.3;
+        const y = j * 2 + 0.3;
+        const s = Math.random();
+        if (s < 0.35) g.rect(x, y, 0.5, 1.4, 1.4, "d");
+        else g.box(x, y, 0.5, 1.4, 1.4, s < 0.7 ? 1.2 : 0.7, s < 0.7 ? "f" : "r");
+    });
+    return [g.render(), "paged kv cache"];
+};
 
-/* harmony default export */ const ProjectList = (({ title, filter = () => true, limit = projects/* default */.A.length }, t) => {
-    return /*html*/ `
-            ${title ? `<div> <h2 class="h2">${title}</h2>` : ""}
-            <div class="project-list">
-                ${projects/* default */.A
-                    .filter(filter)
-                    .slice(0, limit)
-                    .sort((a, b) => a.hasImage - b.hasImage)
-                    .map(({ id }) => Project({ id }, t))
-                    .join("")}
-            </div>
-        ${title ? "</div>" : ""}
-    `;
-});
+// decoder layers stacked, residual stream through them
+const layers = () => {
+    const g = iso(8);
+    const n = 5;
+    for (let k = 0; k < n; k++) g.box(0, 0, k * 1.6, 9, 6, 0.45, k === n - 1 ? "f" : "t");
+    const a = g.P(10.5, 3, 0);
+    const b = g.P(10.5, 3, n * 1.6 + 0.6);
+    g.line(a, b, "red");
+    g.line(b, [b[0] - 3, b[1] + 5], "red");
+    g.line(b, [b[0] + 3, b[1] + 5], "red");
+    return [g.render(), "decoder layers × N"];
+};
 
+// memory hierarchy as a stepped tower
+const memTower = () => {
+    const g = iso(8);
+    g.box(0, 0, 0, 11, 11, 1.2);
+    g.box(2, 2, 1.2, 7, 7, 1.2);
+    g.box(3.5, 3.5, 2.4, 4, 4, 1.2);
+    g.box(4.75, 4.75, 3.6, 1.5, 1.5, 1.2, "r");
+    return [g.render(), "hbm → l2 → smem → reg"];
+};
 
-/***/ },
+// continuous batching: requests join and leave over time
+const batching = () => {
+    const g = iso(7);
+    g.rect(0, 0, 0, 18, 8, "d");
+    for (let lane = 0; lane < 5; lane++) {
+        const start = int(0, 8);
+        const len = int(4, 18 - start);
+        g.box(start, lane * 1.6 + 0.3, 0, len, 1, 0.8, lane === 2 ? "r" : "t");
+    }
+    g.line(g.P(19, 0, 0), g.P(19, 8, 0), "red");
+    return [g.render(), "continuous batching"];
+};
 
-/***/ 427
-(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+const DIAGRAMS = [gpuDie, dieHbm, cudaGrid, tensorCore, kvPool, layers, memTower, batching];
 
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   A: () => (__WEBPACK_DEFAULT_EXPORT__)
-/* harmony export */ });
-/* harmony import */ var _consts_skills__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(515);
-/* harmony import */ var _consts_techs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(928);
+/* ---------- placement ---------- */
 
+function piece(make) {
+    const [art, label] = make();
+    const size = int(130, 210);
+    const offset = int(24, 300 - size - 10);
+    const top = int(8, 55);
+    const opacity = (0.55 + Math.random() * 0.3).toFixed(2);
+    const style = `--size:${size}px;--offset:${offset}px;--top:${top}%;--o:${opacity}`;
+    return `<div class="bp-piece" style="${style}">${art}<span class="bp-piece__label">${label}</span></div>`;
+}
 
+const slot = (html, left = "", right = "") => /*html*/ `
+    <div class="bp-slot">
+        ${left ? `<div class="bp-zone bp-zone--left" aria-hidden="true">${left}</div>` : ""}
+        ${right ? `<div class="bp-zone bp-zone--right" aria-hidden="true">${right}</div>` : ""}
+        ${html}
+    </div>
+`;
 
-/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (({ id }, t) => {
-    return /*html*/ `
-        <div class="skill-block">
-            <div class="skill-block__name">${t[id]}</div>
-            <ul class="skill-block__list">
-                ${(_consts_skills__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .A[id].map((techIndex) => _consts_techs__WEBPACK_IMPORTED_MODULE_1__/* ["default"] */ .A[techIndex]))
-                    .map(
-                        (tech) =>
-                            /*html*/ `<li class="skill-block__skill">${tech}</li>`
-                    )
-                    .join("")}
-            </ul>
-        </div>
-    `;
-});
-
-
-/***/ },
-
-/***/ 515
-(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
-
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   A: () => (__WEBPACK_DEFAULT_EXPORT__)
-/* harmony export */ });
-/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = ({
-  languages: ["python", "sql"],
-  aiLlmCore: ["promptEngineering", "rag", "llmEvaluation", "aiAgents", "embeddings", "llmAsJudge", "structuredOutputs"],
-  llmApisFrameworks: ["openaiApi", "anthropicApi", "langchain", "langgraph", "llamaIndex", "huggingFace", "pydanticAi"],
-  vectorSearch: ["pgvector", "chroma", "pinecone", "faiss"],
-  mlLibraries: ["pytorch", "scikitLearn", "numpy", "pandas"],
-  backendApis: ["fastapi", "restApis", "streamlit"],
-  devopsMlops: ["docker", "githubActions", "pytest", "mlflow", "git"],
-  cloud: ["awsS3Lambda"],
-  databases: ["postgreSql", "mongo"],
-  bonus: ["logfire", "ragas", "langsmith"]
-});
+// Wraps a page's sections. Only `count` sections get one diagram each, on a
+// random side, never on neighbouring sections, and no diagram repeats.
+function decorate(sections, count) {
+    const want = count ?? Math.max(1, Math.round(sections.length * 0.45));
+    const order = shuffle(sections.map((_, i) => i));
+    const chosen = [];
+    for (const i of order) {
+        if (chosen.length >= want) break;
+        if (chosen.some((c) => Math.abs(c - i) < 2)) continue;
+        chosen.push(i);
+    }
+    const art = shuffle(DIAGRAMS);
+    return sections.map((html, i) => {
+        const k = chosen.indexOf(i);
+        if (k === -1) return slot(html);
+        const p = piece(art[k % art.length]);
+        return chance(0.5) ? slot(html, p, "") : slot(html, "", p);
+    });
+}
 
 
 /***/ },
@@ -4603,6 +4671,386 @@ function getAllProjectIds() {
   logfire: "Logfire (observability)",
   langsmith: "LangSmith"
 });
+
+
+/***/ },
+
+/***/ 982
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+
+// EXPORTS
+__webpack_require__.d(__webpack_exports__, {
+  og: () => (/* binding */ EarlierWork),
+  Je: () => (/* binding */ Experience),
+  bG: () => (/* binding */ Hackathons),
+  g5: () => (/* binding */ Inference),
+  jQ: () => (/* binding */ Now),
+  Vt: () => (/* binding */ SkillRows),
+  zM: () => (/* binding */ Skills),
+  sK: () => (/* binding */ Teaching),
+  Qj: () => (/* binding */ Work)
+});
+
+;// ./src/app/components/Dots.js
+const radius = 4;
+const gap = 16;
+
+/* harmony default export */ const Dots = (({ width = 5, height = 5 } = {}) => {
+    const svgWidth = (radius * 2 + gap) * width - gap
+    const svgHeight = (radius * 2 + gap) * height - gap
+
+    return /*html*/ `
+        <svg width="100%" class="dots" viewBox="0 0 ${svgWidth} ${svgHeight}">
+            ${new Array(width)
+                .fill(new Array(height).fill(""))
+                .map((arr, i) =>
+                    arr.map((_, j) => {
+                        const x = radius + i * (radius * 2 + gap);
+                        const y = radius + j * (radius * 2 + gap);
+
+                        return /*html*/ `<circle cx="${x}" cy="${y}" r="${radius}" />`;
+                    }).join("")
+                )
+                .join("")}
+        </svg>
+    `;
+});
+
+;// ./src/app/consts/portfolio.js
+// Home page content. Source of truth: CLAUDE.md (Ranjan's portfolio context).
+// Only claims and numbers from that file. Lines marked TODO VERIFY are unconfirmed.
+
+const now = {
+    meta: "dec 2026",
+    rows: [
+        { tag: "building", text: "<b>Tiny vLLM</b>, a workload-aware inference engine on free Kaggle GPUs: paged KV cache, continuous batching, prefix caching, chunked prefill." },
+        { tag: "open source", text: "First contribution: dendrux issue #46, per-block prompt <code>cache_control</code>." },
+        { tag: "teaching", text: "Small vLLM group sessions in English and Hinglish, with a Local AI Workshop running week by week alongside." },
+        { tag: "writing", text: "Before GPU Engineering, phase 5." },
+    ],
+};
+
+const inference = {
+    lead: "What actually happens between a prompt arriving and a token coming out.",
+    items: [
+        {
+            title: "Tiny vLLM",
+            status: "in progress",
+            wide: true,
+            summary: "A workload-aware LLM serving engine I am building from scratch. A tiny version of vLLM that runs tiny models on free Kaggle GPUs, so every part of the serving stack is small enough to read, break and rebuild.",
+            points: [
+                "KV cache, PagedAttention, block allocator, scheduler",
+                "continuous batching, prefix caching, chunked prefill",
+            ],
+            stack: ["python", "pytorch", "kaggle"],
+            links: [], // TODO VERIFY: repo link, benchmark numbers
+        },
+        {
+            title: "Tiny GPU Inference Engine",
+            status: "v2",
+            summary: "GPT-2 inference built sprint by sprint on a Kaggle Tesla T4. Frameworks hide where the time goes, so each step is measured and framed with the roofline model.",
+            points: [
+                "naive matmul, weight loading, forward pass, KV cache prefill / decode, Triton attention, INT8 matmul, GPU sampler",
+                "TTFT / TPOT, KV cache memory at 128 / 256 / 512 / 1024 context",
+            ],
+            hardware: "Tesla T4 · 40 SMs · ~15.6 GB VRAM",
+            stack: ["python", "pytorch", "triton", "cuda"],
+            links: [], // TODO VERIFY: which sprints are done, repo link
+        },
+        {
+            title: "Before GPU Engineering",
+            status: "live",
+            summary: "A free, public curriculum on the road to GPU work. It picks up where my 33-chapter GPU Learning Series left off.",
+            metric: { value: "57+", label: "live chapters, phase 5 in progress" }, // TODO VERIFY current count
+            stack: ["writing", "gpu", "open"],
+            links: [
+                { label: "github", href: "https://github.com/BEFORE-GPU-ENGINEERING/BEFORE-GPU-ENGINEERING" },
+                // TODO VERIFY: yranjan06.github.io/GPU-Learning-Series returns 404 (no public repo); add its new URL here
+            ],
+        },
+    ],
+};
+
+const projects = {
+    lead: "AI systems I shipped end to end: voice agents, retrieval, tool servers, models.",
+    items: [
+        {
+            title: "Artha",
+            summary: "A voice-first personal finance agent. Custom ReAct loop with no LangChain, and barge-in detection with a generation counter. Rebuilt from scratch several times.",
+            stack: ["fastapi", "websockets", "groq whisper", "llama 3.3 70b", "sarvam bulbul v3"],
+            links: [{ label: "github", href: "https://github.com/yranjan06/Artha" }],
+        },
+        {
+            // TODO VERIFY: left out of one past application on purpose. Keep it here?
+            title: "WEBGhosting MCP",
+            status: "open source",
+            summary: "A browser agent server in Go that lets agents work with live websites. Rule-based matching first, LLM reasoning as the fallback. Works with Claude, Cursor and any OpenAI-compatible model.",
+            metric: { value: "34", label: "tools" },
+            stack: ["go", "mcp"],
+            links: [{ label: "github", href: "https://github.com/yranjan06/WEBGhosting-MCP" }],
+        },
+        {
+            title: "RAG Assistant",
+            summary: "Hybrid retrieval (vector + BM25) fused with min-max normalization and weights. Compared 3 chunking strategies, including semantic chunking at the percentile breakpoint.",
+            metric: { value: "0.72 -> 0.89", label: "RAGAS faithfulness" },
+            stack: ["chromadb", "fastapi", "streamlit", "groq", "ragas", "docker"],
+            links: [{ label: "github", href: "https://github.com/yranjan06/rag-assistant" }],
+        },
+        {
+            title: "Audio Genre Classifier",
+            status: "live demo",
+            summary: "Five milestones: XGBoost, then CNN, CRNN and fine-tuned HuBERT, then an ensemble. Phased fine-tuning, test-time augmentation, stacked audio regularization.",
+            metric: { value: "0.9460", label: "macro F1" },
+            stack: ["pytorch", "huggingface", "wandb", "gradio"],
+            links: [
+                { label: "github", href: "https://github.com/yranjan06/audio-genre-dl-pipeline" },
+                { label: "demo", href: "https://huggingface.co/spaces/imranjan/audio-genre-classifier" },
+            ],
+        },
+        {
+            title: "AI Voice Assistant",
+            summary: "A 3-tier intent classifier: regex first, then keywords, then an LLM fallback. Tools for file operations, code generation and web search, plus session memory.",
+            stack: ["python", "groq whisper"],
+            links: [{ label: "github", href: "https://github.com/yranjan06/ai-voice-assistant" }],
+        },
+        {
+            title: "VedaCure",
+            status: "nonprofit",
+            summary: "Voice-first Hindi AI for SarvaSetu, grounded in Satyarth Prakash with a JSONL vector corpus. Now pivoting into a live voice mentor that teaches kids mantra pronunciation with real-time correction.",
+            stack: ["voice", "hindi", "vector search"],
+            links: [], // TODO VERIFY: github.com/yranjan06/VedaCure returns 404 (private or renamed?)
+        },
+    ],
+};
+
+const hackathons = [
+    { title: "KshetraAI", event: "syngenta iitm hackathon 2026", text: "AI field force intelligence with LambdaRank, evaluated with NDCG@5.", stack: ["lambdarank", "ndcg@5"], link: "https://github.com/yranjan06/KshetraAI" },
+    { title: "ClaimDrift", event: "multi-agent", text: "A multi-agent detector for scientific claim drift.", stack: ["next.js", "vertex ai", "elasticsearch"], link: "https://github.com/yranjan06/ClaimDrift" },
+    { title: "Off-Duty", event: "google cloud hackathon · mongodb track", text: "An inventory-aware cafe ordering agent built around dynamic bundling.", stack: ["mongodb", "google cloud"] },
+    { title: "FILLO v2", event: "claude code hackathon", text: "A multi-agent job application engine.", stack: ["crewai", "browser-use", "inngest", "litellm", "qdrant"], link: "https://github.com/yranjan06/FILLO" },
+    { title: "PR Review Agent", event: "numeo ai hiring challenge", text: "Analyzer, Critic, Decision Engine and GitHub Writer agents with 3-tier routing.", stack: ["multi-agent", "langfuse"] },
+    { title: "Finno / Memoria", event: "goreach finance take-home", text: "A stateful finance agent in under 300 lines of raw Python, no frameworks.", stack: ["python", "groq"], link: "https://github.com/yranjan06/finno" },
+    { title: "DevRadar", event: "wikithon 2025 · hydradb track", text: "Built for the HydraDB track.", stack: ["hydradb"], link: "https://github.com/yranjan06/devradar" },
+];
+
+const teaching = {
+    lead: "If I can teach it in Hinglish on a whiteboard, I probably understand it.",
+    rows: [
+        { tag: "lectures", text: "<b>Small vLLM group sessions.</b> Building a small vLLM from scratch on Kaggle. Prerequisites cover the transformer workflow, KV cache, PagedAttention, prefix caching and continuous batching. English and Hinglish, on hand-drawn Miro slides." },
+        { tag: "workshop", text: "<b>Local AI Workshop</b>, week by week alongside the vLLM series." },
+        { tag: "class", text: "<b>llm-compressor architecture</b>, a special class based on my own article about it." },
+        { tag: "hindi", text: "<b>\"Life of a Prompt\"</b>, vLLM internals explained by following one prompt through the system." },
+        { tag: "video", text: "Animated explainers of my inference engine on <a href=\"https://www.youtube.com/@Port_8181\">YouTube @Port_8181</a>." },
+        { tag: "notes", text: "Chapter-by-chapter sketch notes on LLM serving: paged attention, batching, the scheduler." },
+        { tag: "writing", text: "<a href=\"https://medium.com/@ranjanydv.code\">Medium</a>, LinkedIn and X." },
+    ],
+};
+
+const experience = {
+    org: "SarvaSetu Foundation",
+    role: "Technology and Data Infrastructure Lead",
+    was: "started as Data Curator / Digital Curator Management Intern",
+    meta: "remote", // TODO VERIFY dates: Jan 2025 to present, or Jan 2024 to Mar 2025?
+    text: "A nonprofit that connects ITI and polytechnic graduates from Bihar and Andhra Pradesh with jobs abroad, through free German, Italian and Japanese language training. I make all the technical decisions for a small non-technical team.",
+    points: [
+        "Rebuilt and deployed <b>sarvasetu.org</b>: Firebase Hosting, Google Apps Script backend, SEO, branch-protected repo.",
+        "Built a student achievers showcase with score-based registration filtering (25+ to register for the next batch) and enrollment verification.",
+        "Building a quiz platform and student portal for 6,000+ students with Vite, React, Firebase Auth and Firestore.", // TODO VERIFY: shipped or in progress?
+        "Building VedaCure, a voice-first AI project for the foundation.",
+    ],
+    stack: ["firebase", "apps script", "vite", "react", "firestore"],
+    earlier: [
+        { tag: "azure cdc", text: "CosmosDB (CDC) to ADF to ADLS to Synapse, with SCD-1 upserts via MERGE. Latency went from hours to minutes." },
+        { tag: "lakehouse", text: "Medallion bronze / silver / gold with PySpark and Delta Lake, metadata-driven ingestion across 50+ tables." },
+    ],
+};
+
+const skills = [
+    { name: "inference / gpu", items: ["cuda basics", "triton", "kv cache", "paged attention", "continuous batching", "prefix caching", "chunked prefill", "int8 quantization", "ttft / tpot", "roofline analysis", "vllm internals", "kaggle t4"] },
+    { name: "languages", items: ["python", "sql", "go", "c++ (learning)"] },
+    { name: "ml / dl", items: ["pytorch", "hf transformers", "fine-tuning", "cnn / crnn", "hubert", "xgboost", "wandb"] },
+    { name: "llm / agents", items: ["custom react loops", "multi-agent systems", "rag", "ragas evals", "tool calling", "mcp", "langfuse", "logfire"] },
+    { name: "voice", items: ["groq whisper stt", "sarvam tts", "barge-in handling", "websockets"] },
+    { name: "backend", items: ["fastapi", "async", "rest", "websockets", "docker"] },
+    { name: "data", items: ["chromadb", "qdrant", "elasticsearch", "postgresql", "mongodb", "pyspark", "delta lake"] },
+    { name: "cloud", items: ["gcp firebase", "vertex ai", "cloud run", "azure adf", "synapse", "adls", "cosmosdb", "aws lambda"] },
+    { name: "frontend", items: ["next.js", "react", "vite", "streamlit", "gradio"] },
+];
+
+;// ./src/app/blocks/home/Sections.js
+// Home page sections in the blueprint style. Content lives in consts/portfolio.js.
+
+
+
+const pad = (n) => String(n).padStart(2, "0");
+
+const head = (title, meta = "", link = null) => /*html*/ `
+    <div class="bp-sec__head">
+        <h2 class="h2">${title}</h2>
+        ${meta ? `<span class="bp-sec__meta">${meta}</span>` : ""}
+        ${link ? `<a class="bp-sec__link" href="${link.href}">${link.label} ~~></a>` : ""}
+    </div>
+`;
+
+const lead = (text) => (text ? `<p class="bp-sec__lead">${text}</p>` : "");
+
+const badges = (list = []) =>
+    list.length ? `<div class="bp-badges">${list.map((b) => `<span class="bp-badge">${b}</span>`).join("")}</div>` : "";
+
+const Sections_status = (label) => {
+    if (!label) return "";
+    const kind = label === "live" || label === "live demo" ? "live" : label === "in progress" ? "wip" : "";
+    return `<span class="bp-status ${kind ? `bp-status--${kind}` : ""}">${label}</span>`;
+};
+
+const links = (list = []) =>
+    list.length
+        ? `<div class="bp-links">${list.map((l) => `<a href="${l.href}" target="_blank" rel="noopener">${l.label} -></a>`).join("")}</div>`
+        : "";
+
+const rows = (list) => /*html*/ `
+    <ul class="bp-rows">
+        ${list.map((r) => `<li class="bp-row"><span class="bp-row__tag">${r.tag}</span><span class="bp-row__text">${r.text}</span></li>`).join("")}
+    </ul>
+`;
+
+const cell = (item, i) => /*html*/ `
+    <article class="bp-cell ${item.wide ? "bp-cell--wide" : ""}">
+        <div class="bp-cell__top">
+            <span class="bp-cell__index">${pad(i + 1)}</span>
+            ${Sections_status(item.status)}
+        </div>
+        <h3 class="bp-cell__title">${item.title}</h3>
+        <p class="bp-cell__text">${item.summary}</p>
+        ${item.points ? `<ul class="bp-cell__points">${item.points.map((p) => `<li>${p}</li>`).join("")}</ul>` : ""}
+        ${item.hardware ? `<p class="bp-cell__hw">${item.hardware}</p>` : ""}
+        ${item.metric ? `<p class="bp-cell__metric"><span>${item.metric.value}</span>${item.metric.label}</p>` : ""}
+        <div class="bp-cell__foot">
+            ${badges(item.stack)}
+            ${links(item.links)}
+        </div>
+    </article>
+`;
+
+const Now = () => /*html*/ `
+    <section class="bp-sec" id="now">
+        ${head("now", now.meta)}
+        ${rows(now.rows)}
+    </section>
+`;
+
+const Inference = () => /*html*/ `
+    <section class="bp-sec" id="inference">
+        ${head("inference work", `(${inference.items.length})`)}
+        ${lead(inference.lead)}
+        <div class="bp-cells">${inference.items.map(cell).join("")}</div>
+    </section>
+`;
+
+const Work = () => /*html*/ `
+    <section class="bp-sec" id="work">
+        ${head("projects", `(${projects.items.length})`, { href: "https://github.com/yranjan06", label: "github" })}
+        ${lead(projects.lead)}
+        <div class="bp-cells">${projects.items.map(cell).join("")}</div>
+    </section>
+`;
+
+const Hackathons = () => /*html*/ `
+    <section class="bp-sec" id="hackathons">
+        ${head("hackathons", `(${hackathons.length})`)}
+        <div class="bp-cells bp-cells--compact">
+            ${hackathons
+                .map(
+                    (h, i) => /*html*/ `
+                <article class="bp-cell">
+                    <div class="bp-cell__top"><span class="bp-cell__index">${pad(i + 1)}</span></div>
+                    <h3 class="bp-cell__title">${h.title}</h3>
+                    <p class="bp-cell__event">${h.event}</p>
+                    <p class="bp-cell__text">${h.text}</p>
+                    <div class="bp-cell__foot">${badges(h.stack)}${h.link ? links([{ label: "github", href: h.link }]) : ""}</div>
+                </article>`
+                )
+                .join("")}
+        </div>
+    </section>
+`;
+
+const Teaching = () => /*html*/ `
+    <section class="bp-sec" id="teaching">
+        ${head("teaching")}
+        ${lead(teaching.lead)}
+        ${rows(teaching.rows)}
+    </section>
+`;
+
+const Experience = () => /*html*/ `
+    <section class="bp-sec" id="experience">
+        ${head("experience")}
+        <article class="bp-job">
+            <div class="bp-job__head">
+                <h3 class="bp-job__org">${experience.org}</h3>
+                <span class="bp-sec__meta">${experience.meta}</span>
+            </div>
+            <p class="bp-job__role">${experience.role}</p>
+            <p class="bp-job__was">${experience.was}</p>
+            <p class="bp-job__text">${experience.text}</p>
+            <ul class="bp-job__points">${experience.points.map((p) => `<li>${p}</li>`).join("")}</ul>
+            ${badges(experience.stack)}
+        </article>
+        <h3 class="bp-sec__sub">earlier: data engineering</h3>
+        ${rows(experience.earlier)}
+    </section>
+`;
+
+const Skills = (t) => /*html*/ `
+    <section class="bp-sec skills" id="skills">
+        ${head(t.title, `(${skills.length})`)}
+        <div class="skills__content">
+            <div class="skills__illustrations illustrations" aria-hidden="true">
+                <img src="/images/logo-outline.svg" alt="" class="illustrations__logo">
+                ${Dots({ width: 4, height: 4 })}
+                ${Dots({ width: 6, height: 6 })}
+            </div>
+            <div class="bp-skills">
+                ${skills
+                    .map(
+                        (g, i) => /*html*/ `
+                    <div class="bp-skills__row">
+                        <span class="bp-skills__name"><b>${pad(i + 1)}</b>${g.name}</span>
+                        ${badges(g.items)}
+                    </div>`
+                    )
+                    .join("")}
+            </div>
+        </div>
+    </section>
+`;
+
+const SkillRows = (title) => /*html*/ `
+    <section class="bp-sec" id="skills">
+        ${head(title, `(${skills.length})`)}
+        <div class="bp-skills bp-skills--full">
+            ${skills
+                .map(
+                    (g, i) => /*html*/ `
+                <div class="bp-skills__row">
+                    <span class="bp-skills__name"><b>${pad(i + 1)}</b>${g.name}</span>
+                    ${badges(g.items)}
+                </div>`
+                )
+                .join("")}
+        </div>
+    </section>
+`;
+
+const EarlierWork = () => /*html*/ `
+    <section class="bp-sec" id="earlier">
+        ${head("earlier work")}
+        ${lead("Before inference, I built data platforms on Azure. Kept short on purpose.")}
+        ${rows(experience.earlier)}
+    </section>
+`;
 
 
 /***/ }

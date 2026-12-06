@@ -8,41 +8,18 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
 /* harmony export */ });
+/* harmony import */ var _consts_blogPosts_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(775);
+
 
 
 /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = ((t) => {
-  const tags = [
-    { text: 'kafka', size: 'medium' },
-    { text: 'microservices', size: 'small' },
-    { text: 'distributed-systems', size: 'small' },
-    { text: 'faiss', size: 'small' },
-    { text: 'vector-search', size: 'small' },
-    { text: 'similarity-search', size: 'small' },
-    { text: 'ai', size: 'small' },
-    { text: 'airflow', size: 'medium' },
-    { text: 'data-pipelines', size: 'small' },
-    { text: 'workflow', size: 'small' },
-    { text: 'orchestration', size: 'xlarge' },
-    { text: 'etl', size: 'small' },
-    { text: 'machine-learning', size: 'small' },
-    { text: 'python', size: 'small' },
-    { text: 'docker', size: 'medium' },
-    { text: 'kubernetes', size: 'small' },
-    { text: 'cloud-native', size: 'small' },
-    { text: 'streaming', size: 'small' },
-    { text: 'real-time', size: 'small' },
-    { text: 'analytics', size: 'medium' },
-    { text: 'bigdata', size: 'small' },
-    { text: 'nosql', size: 'small' },
-    { text: 'sql', size: 'small' },
-    { text: 'database', size: 'xlarge' },
-    { text: 'performance', size: 'small' },
-    { text: 'optimization', size: 'medium' },
-    { text: 'monitoring', size: 'small' },
-    { text: 'devops', size: 'xlarge' },
-    { text: 'automation', size: 'small' },
-    { text: 'scalability', size: 'xlarge' }
-  ];
+  // built from the real posts, so every link leads to at least one post
+  const counts = {};
+  _consts_blogPosts_js__WEBPACK_IMPORTED_MODULE_0__/* .blogPosts */ .A5.forEach((post) => post.tags.forEach((name) => { counts[name] = (counts[name] || 0) + 1; }));
+  const sizeFor = (n) => (n >= 4 ? "xlarge" : n === 3 ? "large" : n === 2 ? "medium" : "small");
+  const tags = Object.entries(counts)
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([text, n]) => ({ text, size: sizeFor(n), n }));
 
   const getSizeClass = (size) => {
     const sizeMap = {
@@ -78,7 +55,7 @@ __webpack_require__.r(__webpack_exports__);
             class="tag-cloud__button tag-underline ${getSizeClass(tag.size)}"
             data-tag="${tag.text}"
           >
-            ${tag.text}
+            ${tag.text} <sup class="tag-cloud__count">${tag.n}</sup>
           </a>
         `).join('')}
       </div>

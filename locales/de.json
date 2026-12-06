@@ -7,7 +7,7 @@
         "contacts": "kontakte"
     },
     "footer": {
-        "description": "offen für AI/ML-Praktika · remote oder in Indien.",
+        "description": "offen für Inference / LLM-Serving-Rollen · remote oder in Indien.",
         "copyright": "2025.ranjan",
         "media": "Medien"
     },
@@ -73,9 +73,9 @@
         "home": {
             "hero": {
                 "title": "Ranjan ist ein <span>KI-Ingenieur.</span> er <span>liefert.</span> das ist es.",
-                "description": "RAG-Systeme · Multi-Tool-Agenten · ML-Pipelines · von Grund auf gebaut · evaluiert · bereitgestellt.",
+                "description": "LLM-Inference-Ingenieur im Werden · ich baue Serving-Engines von Grund auf · ich erkläre, wie sie funktionieren · ich liefere KI-Systeme von Anfang bis Ende",
                 "button": "Kontaktiere MICH =>",
-                "status": "offen für AI/ML junior und Praktika. remote oder in Indien. los geht's."
+                "status": "offen für Rollen in Inference Engineering und LLM Serving. KI- oder Founding Engineer in frühen Teams passt auch."
             },
             "quote": {
                 "text": "Wir brauchen andere, um wir selbst zu werden",
@@ -104,7 +104,7 @@
             }
         },
         "projects": {
-            "description": "Alle meine Projekte",
+            "description": "was ich gebaut habe, von Serving-Engines bis zu Voice-Agenten",
             "decent": "anständig",
             "major": "groß",
             "small": "klein",

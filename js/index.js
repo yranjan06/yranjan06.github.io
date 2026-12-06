@@ -1,20 +1,61 @@
 /******/ (() => { // webpackBootstrap
 /******/ 	var __webpack_modules__ = ({
 
-/***/ 175
+/***/ 289
 (__unused_webpack_module, __webpack_exports__, __webpack_require__) {
 
 "use strict";
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   A: () => (__WEBPACK_DEFAULT_EXPORT__)
-/* harmony export */ });
-/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = ({
+
+// EXPORTS
+__webpack_require__.d(__webpack_exports__, {
+  A: () => (/* binding */ consts_media)
+});
+
+;// ./src/app/consts/websites.js
+/* harmony default export */ const websites = ({
     discord: "discord.com/users/",
     github: "github.com/",
     devTo: "dev.to/",
-    email: "ranjanydv.code:",
+    email: "mailto:",
     X: "x.com/"  
 });
+;// ./src/app/proxies/media.js
+
+
+
+/* harmony default export */ const media = ({
+    get(target, name) {
+        if (name === "emailRaw") 
+            return target.email
+        
+        if (name === "discord") return `https://${websites.discord}${target.discord.id}`
+        if (name === "discordTag") return target.discord.tag
+
+        return `${name === "email" ? "" : "https://"}${websites[name] ?? ""}${target[name]}`
+    }
+});
+;// ./src/app/consts/media.js
+
+
+const media_media = {
+    discord: {
+        id: "tty_8181",
+        tag: "ranjan.code.",
+    },
+    stackOverflow: {
+        id: "197582",
+        name: "ranjan",
+    },
+    github: "yranjan06",
+    X: "i_mranjan", // TODO VERIFY: CLAUDE.md lists x.com/imranjan
+    
+    email: "ranjanydv.code@gmail.com"
+
+}
+
+/* harmony default export */ const consts_media = (new Proxy(media_media, media));
+
+
 
 /***/ },
 
@@ -30,8 +71,8 @@ __webpack_require__.d(__webpack_exports__, {
   "default": () => (/* binding */ Layout)
 });
 
-// EXTERNAL MODULE: ./src/app/consts/media.js + 1 modules
-var media = __webpack_require__(934);
+// EXTERNAL MODULE: ./src/app/consts/media.js + 2 modules
+var media = __webpack_require__(289);
 ;// ./src/app/components/MediaIcon.js
 
 
@@ -71,7 +112,7 @@ var media = __webpack_require__(934);
                         </div>
                     </div>
                 </div>
-                <div class="footer__copyright">© ${t.copyright}</div>
+                <div class="footer__copyright">© ${t.copyright.replace(/\d{4}/, new Date().getFullYear())}</div>
             </div>
 
         </footer>
@@ -271,14 +312,14 @@ async function getLocale() {
 
 var map = {
 	"./About": [
-		548,
+		133,
 		76,
-		548
+		133
 	],
 	"./About.js": [
-		548,
+		133,
 		76,
-		548
+		133
 	],
 	"./Blog": [
 		733,
@@ -292,10 +333,12 @@ var map = {
 	],
 	"./Categories": [
 		197,
+		76,
 		197
 	],
 	"./Categories.js": [
 		197,
+		76,
 		197
 	],
 	"./Contacts": [
@@ -319,14 +362,14 @@ var map = {
 		441
 	],
 	"./Home": [
-		929,
+		942,
 		76,
-		929
+		942
 	],
 	"./Home.js": [
-		929,
+		942,
 		76,
-		929
+		942
 	],
 	"./Layout": [
 		669
@@ -343,21 +386,23 @@ var map = {
 		573
 	],
 	"./Projects": [
-		588,
+		847,
 		76,
-		588
+		847
 	],
 	"./Projects.js": [
-		588,
+		847,
 		76,
-		588
+		847
 	],
 	"./Tags": [
 		840,
+		76,
 		840
 	],
 	"./Tags.js": [
 		840,
+		76,
 		840
 	]
 };
@@ -378,58 +423,6 @@ function webpackAsyncContext(req) {
 webpackAsyncContext.keys = () => (Object.keys(map));
 webpackAsyncContext.id = 887;
 module.exports = webpackAsyncContext;
-
-/***/ },
-
-/***/ 934
-(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
-
-"use strict";
-
-// EXPORTS
-__webpack_require__.d(__webpack_exports__, {
-  A: () => (/* binding */ consts_media)
-});
-
-// EXTERNAL MODULE: ./src/app/consts/websites.js
-var websites = __webpack_require__(175);
-;// ./src/app/proxies/media.js
-
-
-
-/* harmony default export */ const media = ({
-    get(target, name) {
-        if (name === "emailRaw") 
-            return target.email
-        
-        if (name === "discord") return `https://${websites/* default */.A.discord}${target.discord.id}`
-        if (name === "discordTag") return target.discord.tag
-
-        return `${name === "email" ? "" : "https://"}${websites/* default */.A[name] ?? ""}${target[name]}`
-    }
-});
-;// ./src/app/consts/media.js
-
-
-const media_media = {
-    discord: {
-        id: "tty_8181",
-        tag: "ranjan.code.",
-    },
-    stackOverflow: {
-        id: "197582",
-        name: "ranjan",
-    },
-    github: "yranjan06",
-    X: "@i_mranjan",
-    
-    email: "ranjanydv.code@gmail.com"
-
-}
-
-/* harmony default export */ const consts_media = (new Proxy(media_media, media));
-
-
 
 /***/ }
 
@@ -493,7 +486,7 @@ const media_media = {
 /******/ 		// This function allow to reference async chunks
 /******/ 		__webpack_require__.u = (chunkId) => {
 /******/ 			// return url for filenames based on template
-/******/ 			return "js/" + {"76":"28f986401461a8dc83f0","197":"c0acafdbe17d3a0178d8","441":"5a5b9e33b411d706f67e","548":"a18b56abec3c71ce15c0","573":"b1ec3c0c28bdeb38dbfc","588":"fd9c88bdd98edf09715c","733":"ad789ee98ab438fb3147","840":"41c1bf4e0a9da36764a5","929":"bbc33c9d49e8f8ebb362","960":"976371b8f53b43fec44c"}[chunkId] + ".js";
+/******/ 			return "js/" + {"76":"233c8d564df16461c676","133":"9d3f6d23bd7bef9be8f7","197":"828cbb4b33ff2da22655","441":"5a5b9e33b411d706f67e","573":"b1ec3c0c28bdeb38dbfc","733":"6be5923d250b56e39a95","840":"63a72ac0d64307ddfddd","847":"f33f1a896aae51623dec","942":"6b3f7fee3edeee7d9011","960":"976371b8f53b43fec44c"}[chunkId] + ".js";
 /******/ 		};
 /******/ 	})();
 /******/ 	
@@ -502,12 +495,12 @@ const media_media = {
 /******/ 		// This function allow to reference async chunks
 /******/ 		__webpack_require__.miniCssF = (chunkId) => {
 /******/ 			// return url for filenames not based on template
-/******/ 			if (chunkId === 548) return "css/548.css";
+/******/ 			if (chunkId === 133) return "css/133.css";
 /******/ 			if (chunkId === 733) return "css/733.css";
 /******/ 			if (chunkId === 197) return "css/197.css";
 /******/ 			if (chunkId === 441) return "css/441.css";
-/******/ 			if (chunkId === 929) return "css/929.css";
-/******/ 			if (chunkId === 588) return "css/588.css";
+/******/ 			if (chunkId === 942) return "css/942.css";
+/******/ 			if (chunkId === 847) return "css/847.css";
 /******/ 			if (chunkId === 840) return "css/840.css";
 /******/ 			// return url for filenames based on template
 /******/ 			return undefined;
@@ -677,7 +670,7 @@ const media_media = {
 /******/ 		};
 /******/ 		
 /******/ 		__webpack_require__.f.miniCss = (chunkId, promises) => {
-/******/ 			var cssChunks = {"197":1,"441":1,"548":1,"588":1,"733":1,"840":1,"929":1};
+/******/ 			var cssChunks = {"133":1,"197":1,"441":1,"733":1,"840":1,"847":1,"942":1};
 /******/ 			if(installedCssChunks[chunkId]) promises.push(installedCssChunks[chunkId]);
 /******/ 			else if(installedCssChunks[chunkId] !== 0 && cssChunks[chunkId]) {
 /******/ 				promises.push(installedCssChunks[chunkId] = loadStylesheet(chunkId).then(() => {
@@ -1023,7 +1016,67 @@ function applyDesktopMobileMode() {
     syncDesktopMobileMode();
 }
 
+;// ./src/app/helpers/initHero.js
+// Live bits of the home hero: content-width label, IST clock, rotating tagline.
+let timers = [];
+let initHero_observer = null;
+
+function stop() {
+    timers.forEach(clearInterval);
+    timers = [];
+    if (initHero_observer) initHero_observer.disconnect();
+    initHero_observer = null;
+}
+
+function clockText() {
+    const now = new Date();
+    const ist = now.toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" });
+    const diff = (330 + now.getTimezoneOffset()) / 60;
+    const hours = Math.round(Math.abs(diff) * 10) / 10;
+    const rel = diff === 0 ? "same as you" : `${hours}h ${diff > 0 ? "ahead" : "behind"}`;
+    return `${ist} IST <span class="bp-hero__muted">// ${rel}</span>`;
+}
+
+function initHero() {
+    stop();
+    const hero = document.querySelector(".bp-hero");
+    if (!hero) return;
+
+    const dim = hero.querySelector("[data-dim-width]");
+    if (dim) {
+        const update = () => { dim.textContent = hero.offsetWidth; };
+        update();
+        initHero_observer = new ResizeObserver(update);
+        initHero_observer.observe(hero);
+    }
+
+    const clock = hero.querySelector("[data-clock]");
+    if (clock) {
+        clock.innerHTML = clockText();
+        timers.push(setInterval(() => { clock.innerHTML = clockText(); }, 30000));
+    }
+
+    const tagline = hero.querySelector("[data-taglines]");
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (tagline && !reduced) {
+        let lines = [];
+        try { lines = JSON.parse(tagline.dataset.taglines); } catch { lines = []; }
+        if (lines.length > 1) {
+            let i = 0;
+            timers.push(setInterval(() => {
+                tagline.classList.add("is-out");
+                setTimeout(() => {
+                    i = (i + 1) % lines.length;
+                    tagline.textContent = lines[i];
+                    tagline.classList.remove("is-out");
+                }, 250);
+            }, 2600));
+        }
+    }
+}
+
 ;// ./src/app/index.js
+
 
 
 
@@ -1049,6 +1102,7 @@ async function render() {
     );
 
     applyDesktopMobileMode();
+    initHero();
 
     // Reinitialize lazy loading and giscus after content change
     setTimeout(() => {

@@ -7,7 +7,7 @@
         "contacts": "contacts"
     },
     "footer": {
-        "description": "open to AI/ML internships · remote or India-based.",
+        "description": "open to inference / LLM serving roles · remote or India-based.",
         "copyright": "2025.ranjan",
         "media": "Media"
     },
@@ -77,9 +77,9 @@
         "home": {
             "hero": {
                 "title": "Ranjan is an <span>AI engineer.</span> he <span>ships.</span> that's it.",
-                "description": "RAG systems · multi-tool agents · ML pipelines · built from scratch · evaluated · deployed.",
+                "description": "LLM inference engineer in the making · I build serving engines from scratch · I teach how they work · I ship AI systems end to end",
                 "button": "Contact ME =>",
-                "status": "open to AI/ML junior and internships. remote or India-based. let's go."
+                "status": "open to inference engineering and LLM serving roles. AI or founding engineer at early-stage teams fits too."
             },
             "quote": {
                 "text": "We need others to become ourselves",
@@ -95,20 +95,20 @@
             "about": {
                 "title": "about",
                 "description": [
-                    "self-taught ai engineer just trying to build intelligent systems that actually work in prod. really into turning complex models into reliable workflows through rigorous eval and solid engineering.",
-                    "exploring new approaches and refining agentic workflows is kinda my thing. always learning and trying to combine technical precision with cool ai innovation as the space keeps evolving."
+                    "i work on what happens between a prompt arriving and a token coming out. right now that means building a tiny vLLM from scratch on free kaggle gpus: kv cache, paged attention, continuous batching, prefix caching.",
+                    "i also ship ai systems end to end, from voice agents to retrieval, and i teach what i learn in english and hinglish. at sarvasetu foundation i make the technical calls for a small team."
                 ],
                 "button": "View all"
             },
             "contacts": {
                 "title": "contacts",
-                "text": "open to ai/ml engineering internships and junior roles. or if you just wanna talk tech or ask something feel free to reach out.",
+                "text": "open to inference engineering and llm serving roles at inference startups. ai or founding engineer roles at early-stage teams fit too. or just say hi and talk tech.",
                 "media": "Message me here",
                 "donate": "Donate me here"
             }
         },
         "projects": {
-            "description": "All of my projects",
+            "description": "things i built, from serving engines to voice agents",
             "decent": "decent",
             "major": "major",
             "small": "small",
@@ -118,9 +118,9 @@
             "description": "Who am i",
             "about": {
                 "description": [
-                    "self-taught ai engineer building reliable systems instead of just making cool but useless demos.",
-                    "currently focusing a lot on robust rag pipelines and autonomous agents. i'm big on rigorous eval and observability because ai actually needs to work in the real world.",
-                    "just genuinely curious about emerging models and optimization techniques. always looking for better ways to bring some actual engineering discipline to ai workflows."
+                    "llm inference engineer in the making. i care about what happens between a prompt arriving and a token coming out: kv cache, paged attention, batching, scheduling, quantization.",
+                    "right now i am building a tiny vLLM from scratch on free kaggle gpus, starting my first open-source contributions, and teaching small vllm sessions in english and hinglish.",
+                    "before this i built data pipelines on azure. today i lead tech at sarvasetu foundation and make the technical calls for a small team. i like solving the actual problem, not just shipping a cool demo."
                 ]
             },
             "skills": {
@@ -139,7 +139,7 @@
         "blog": {
             "description": "My thoughts and insights",
             "title": "Blog",
-            "coming_soon": "Blog coming soon! Stay tuned for insights on data engineering, technology, and my learning journey."
+            "coming_soon": "Blog coming soon. Notes on LLM inference, GPU engineering, data engineering and what I learn along the way."
         },
         "contacts": {
             "description": "How to contact me"
