@@ -1,0 +1,1 @@
+"use strict";(self.webpackChunkportfolio=self.webpackChunkportfolio||[]).push([[960],{960(o,e,s){s.r(e),s.d(e,{default:()=>i});var t=s(778);const i=o=>`${(0,t.A)({description:o.description})}`}}]);

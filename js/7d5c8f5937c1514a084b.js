@@ -1,0 +1,1 @@
+"use strict";(self.webpackChunkportfolio=self.webpackChunkportfolio||[]).push([[573],{573(o,e,s){s.r(e),s.d(e,{default:()=>t});const t=()=>"404"}}]);
