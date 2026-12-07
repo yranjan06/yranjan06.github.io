@@ -75,7 +75,9 @@ const LINES = {
     shakeOff: ["brrrr. shaking it off.", "ok. reset. clean slate.", "fine. I'm fine. totally fine."],
     zoomies: ["ZOOMIES.", "can't stop. won't stop.", "too much caffeine in the firmware.", "wheeeeee."],
     zoomiesEnd: ["pant pant. worth it.", "ok. I'm good. that was a lot.", "I regret nothing."],
-    midStunt: ["wait, I'm busy!", "one stunt at a time.", "hold on, I'm mid-air."],
+    flee: ["nope. I'm out.", "personal space, please.", "too much. bye.", "you poke, I run. that's the deal."],
+    chase: ["stop chasing me!", "I'm faster than your cursor.", "nope nope nope.", "can't catch me."],
+    truce: ["ok. truce?", "fine. you win.", "are we cool now?"],
     pet: ["ooh. yes. right there.", "prrrr. robots can purr, look it up.", "ok. you can stay.", "my favourite kind of input."],
 };
 const STUNT_TAG = { bounce: "boing", flip: "showing off", tumble: "tumbling", shake: "shaking it off", zoomies: "zoomies" };
@@ -195,7 +197,7 @@ function create(createBody) {
         pokes: 0, lastPoke: 0, line: 0, lastSay: 0, lastActive: performance.now(), idleSaid: false,
         mood: "", moodUntil: 0, lit: 0, sulkUntil: 0, fakeSleepUntil: 0, ignoreUntil: 0, giggleUntil: 0,
         napping: false, awayAt: 0, cooldown: {}, path: null, takeoff: false, landingUntil: 0,
-        stunt: null, purrUntil: 0, pantUntil: 0,
+        stunt: null, purrUntil: 0, pantUntil: 0, taps: [], px: 0, py: 0, skipPoke: 0, fast: false, waryUntil: 0, chases: 0,
         lastMove: 0, hoverSince: 0, idleLook: null, nextLook: 0, nextTrick: performance.now() + rand(25000, 40000), trickAt: 0, pointing: 0, busyUntil: 0, swoopUntil: 0, groomUntil: 0, nextGroom: performance.now() + rand(6000, 12000),
         last: performance.now(),
     };
@@ -411,8 +413,9 @@ function create(createBody) {
         spin() { pose.spin = 13; body.kick(0.7); mood("excited", 1600); say(line("spin"), { ms: 1800, announce: true }); },
         sulk() {
             // turns its back to you
+            // turns its back on you: hurt or cross, depending on the day
             s.sulkUntil = performance.now() + 2800;
-            mood("angry", 2800);
+            mood(pick(["sad", "angry"]), 2800);
             say(line("sulk"), { ms: 2200, announce: true });
         },
         fakeSleep() {
@@ -637,12 +640,46 @@ function create(createBody) {
         }
     }
 
+    // too much poking: it runs off to the far side, away from the cursor,
+    // then stays wary for a while and bolts again if the cursor comes after it
+    function fleeSpot() {
+        if (s.docked || !s.mouse) return null;
+        let best = null, far = -1;
+        for (let i = 0; i < 8; i++) {
+            const p = perchSpot(i % 2);
+            const d = Math.hypot(p.x - s.mouse.x, p.y - s.mouse.y);
+            if (d > far) { far = d; best = p; }
+        }
+        return far > 220 ? best : null;
+    }
+    function runAway(chased) {
+        const spot = fleeSpot();
+        if (!spot || reduced) return act.dodge(); // nowhere to go (docked, phones)
+        const now = performance.now();
+        s.fast = true;
+        s.chases = chased ? s.chases + 1 : 0;
+        s.waryUntil = now + 8000;
+        s.pokes = 0;
+        s.taps = [];
+        knock(0.5);
+        mood(chased ? "angry" : "surprised", 1400);
+        say(line(chased ? "chase" : "flee"), { ms: 1600, announce: true });
+        flyTo(spot, () => {
+            perch(performance.now());
+            mood("confused", 1500); // looks back at you, unsure
+        });
+    }
+    act.flee = () => runAway(false);
+
     // pokes escalate; every few the order shuffles a little so it stays fresh
-    const SCRIPT = [null, "flinch", "bounce", "giggle", "flip", "dodge", "tumble", "sulk", "zoomies", "fakeSleep", "boop", "dizzy", "hr"];
+    // stunts and moods take turns: playful, then hurt, then annoyed, then gone
+    const SCRIPT = [null, "flinch", "bounce", "sulk", "flip", "boop", "tumble", "flee", "fakeSleep", "zoomies", "dizzy", "hr"];
     const SHUFFLE = ["flinch", "dodge", "giggle", "spin", "bounce", "flip", "shake"];
     function poke() {
         const now = performance.now();
         s.lastActive = now;
+        if (now - (s.skipPoke || 0) < 400) return;
+        if (s.mode === "fly" && now < s.waryUntil) return; // already running, too fast to poke
         // being played with: stay put instead of wandering off mid-game
         if (s.mode === "perch") s.perchUntil = Math.max(s.perchUntil, now + 9000);
         if (s.mode === "sleep") return wake();
@@ -660,13 +697,9 @@ function create(createBody) {
             return say(line("ignore"), { ms: 1500, announce: true });
         }
 
-        // poked mid-stunt: it wobbles but finishes the trick
-        if (s.stunt) {
-            body.kick(0.4);
-            pose.squash.v += 3;
-            if (ready("mid", 2500)) say(line("midStunt"), { ms: 1300, announce: true });
-            return;
-        }
+        // poked mid-stunt: the trick is cut short (smoothly) and the next
+        // reaction plays, so every poke counts and the moods keep escalating
+        if (s.stunt) endStunt();
 
         s.pokes = now - s.lastPoke < 5000 ? s.pokes + 1 : 1;
         s.lastPoke = now;
@@ -681,7 +714,7 @@ function create(createBody) {
         }
         let move = SCRIPT[Math.min(s.pokes, SCRIPT.length - 1)];
         // a little unpredictability in the middle of the script
-        if (s.pokes >= 2 && s.pokes <= 6 && Math.random() < 0.3) move = pick(SHUFFLE);
+        if (s.pokes >= 2 && s.pokes <= 5 && move !== "sulk" && Math.random() < 0.25) move = pick(SHUFFLE);
         act[move]();
     }
     function wakeNap() {
@@ -692,6 +725,19 @@ function create(createBody) {
     }
 
     hit.addEventListener("click", poke);
+    // clicking like crazy around it (it hops, so not every click lands on
+    // it): it has had enough and runs
+    window.addEventListener("pointerdown", (e) => {
+        if (Math.hypot(e.clientX - s.px, e.clientY - s.py) > botPx() * 0.5) return;
+        const now = performance.now();
+        s.taps = s.taps.filter((t) => now - t < 2000);
+        s.taps.push(now);
+        if (s.taps.length >= 5 && s.mode === "perch" && now > s.ignoreUntil) {
+            // the click that tipped it over shouldn't also poke it
+            s.skipPoke = now;
+            runAway(false);
+        }
+    }, { passive: true });
     hit.addEventListener("dblclick", () => {
         // the two clicks already counted as pokes; a double-click is a trick instead
         s.pokes = Math.max(0, s.pokes - 2);
@@ -847,18 +893,19 @@ function create(createBody) {
             const g = typeof s.goal === "function" ? s.goal() : s.goal;
             if (!s.path) {
                 const d0 = Math.hypot(g.x - s.x, g.y - s.y);
-                const TO = s.takeoff ? 340 : 0;
+                const TO = s.takeoff ? (s.fast ? 200 : 340) : 0;
                 s.path = {
                     ox: s.x, oy: s.y, sx: s.x, sy: s.y - (s.takeoff ? 30 : 0),
                     side: Math.random() < 0.5 ? -1 : 1, arc: Math.min(170, d0 * 0.24),
-                    t0: now + TO, dur: clamp(d0 / 470, 0.55, 2.3) * 1000,
+                    to: TO, t0: now + TO, dur: clamp(d0 / 470, 0.55, 2.3) * (s.fast ? 520 : 1000), // running away: about twice as fast
                 };
+                s.fast = false;
             }
             const P = s.path;
             let x, y;
             if (now < P.t0) {
                 // take off: a quick crouch, then lift straight up
-                const u = 1 - (P.t0 - now) / 340;
+                const u = 1 - (P.t0 - now) / P.to;
                 const lift = clamp((u - 0.25) / 0.75, 0, 1);
                 x = P.ox;
                 y = P.oy + (u < 0.25 ? Math.sin((Math.PI * u) / 0.25) * 7 : 0) - 30 * lift * lift * (3 - 2 * lift);
@@ -903,6 +950,15 @@ function create(createBody) {
             s.vx *= 0.85;
             s.vy *= 0.85;
             if (s.mode === "perch") {
+                if (s.waryUntil) {
+                    const close = s.mouse && Math.hypot(s.mouse.x - s.x, s.mouse.y - s.y) < 170;
+                    if (now > s.waryUntil || s.chases >= 3) {
+                        s.waryUntil = 0;
+                        s.chases = 0;
+                        mood("happy", 1500);
+                        if (!bubble.classList.contains("is-open")) say(line("truce"), { ms: 1800 });
+                    } else if (close && !s.stunt && ready("chase", 1300)) runAway(true);
+                }
                 if (!s.docked && now > s.perchUntil && now > s.busyUntil && !bubble.classList.contains("is-open")) {
                     flyTo(perchSpot(), () => perch(performance.now()));
                 }
@@ -944,7 +1000,7 @@ function create(createBody) {
         el.classList.toggle("is-flying", zooming);
         // the leader-line label reads out its state, like the GPU diagram's callouts
         const tag = sleeping ? "sleeping" : s.napping ? "napping" : now < s.fakeSleepUntil ? "sleeping, apparently"
-            : s.stunt ? STUNT_TAG[s.stunt.kind] : purring ? "purring" : now < s.pantUntil ? "panting"
+            : s.stunt ? STUNT_TAG[s.stunt.kind] : now < s.waryUntil ? (flying ? "running away" : "keeping its distance") : purring ? "purring" : now < s.pantUntil ? "panting"
             : now < s.ignoreUntil ? "not talking" : now < s.sulkUntil ? "sulking"
             : flying ? "flying" : moodNow ? moodNow.replace("_", " ") : "idle";
         if (tag !== tagShown) {
@@ -1021,7 +1077,7 @@ function create(createBody) {
         const scale = 0.62 + depth * 0.63;
         // squash: stunts set it, landings kick it; a take-off crouches, then stretches
         let squashT = sf.squash;
-        if (s.path && now < s.path.t0) squashT += s.path.t0 - now > 255 ? 0.2 : -0.12;
+        if (s.path && now < s.path.t0) squashT += s.path.t0 - now > s.path.to * 0.75 ? 0.2 : -0.12;
         const squash = step(pose.squash, squashT, dt);
 
         // body language: each emotion has its own hover rhythm and posture
@@ -1057,6 +1113,8 @@ function create(createBody) {
         }
         prev.x = px;
         prev.y = py;
+        s.px = px; // where it is drawn, for clicks near it
+        s.py = py;
 
         // gaze: the angle to the cursor, relative to where the body faces
         let gazeX = 0, gazeY = 0;
