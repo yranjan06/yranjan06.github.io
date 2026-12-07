@@ -81,9 +81,15 @@ body
     border: 0
     border-radius: 50%
     background: transparent
-    cursor: pointer
+    cursor: grab
     pointer-events: auto
     -webkit-tap-highlight-color: transparent
+    // a finger on Tok pets or drags it instead of scrolling the page
+    touch-action: none
+    user-select: none
+
+    &:active
+        cursor: grabbing
 
     &:focus-visible
         outline: 1px dashed var(--primary)

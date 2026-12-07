@@ -1,10 +1,13 @@
 // Tok: a small robotic bug that lives on the site and acts as its guide.
 // It perches in the empty side space, flies to sections on request, points
 // at them and explains them, comments the first time you reach a section,
-// and reacts when you poke it.
+// and reacts when you play with it: pokes escalate through stunts and moods
+// (and too many make it run away), rubbing the cursor over it makes it purr,
+// you can grab it and throw it, and typing "tok" calls it.
 //
 // The body is real 3D (helpers/tok3d.js, three.js, loaded after the page is
-// idle). This file moves it around the screen and drives its 3D pose with
+// idle), or a flat 2D drawing without WebGL (helpers/tok2d.js). This file
+// moves it around the screen and drives its 3D pose with
 // springs: yaw toward where it's heading, lean into speed, bank into turns,
 // and depth: it backs off while travelling, swoops close when it arrives
 // somewhere or you hover it, and gets knocked back when poked.
@@ -78,8 +81,16 @@ const LINES = {
     flee: ["nope. I'm out.", "personal space, please.", "too much. bye.", "you poke, I run. that's the deal."],
     chase: ["stop chasing me!", "I'm faster than your cursor.", "nope nope nope.", "can't catch me."],
     truce: ["ok. truce?", "fine. you win.", "are we cool now?"],
+    grabbed: ["hey! put me down!", "whoa, where are we going?", "I'm not a cursor toy.", "this is kidnapping."],
+    swung: ["wheee!", "ok this is kind of fun.", "faster! no, slower!"],
+    thrown: ["aaaaa!", "weeeee!", "I CAN FLY. oh wait, I can."],
+    thrownLand: ["ow. ok. I'm fine.", "10 points for distance.", "gravity, my old friend.", "again! no. wait."],
+    putDown: ["thanks for the lift.", "nice place. I'll stay a bit.", "ok, I'm here now."],
+    called: ["you called?", "that's my name. don't wear it out.", "yes? I'm here."],
+    konami: ["cheat code accepted. infinite backflips.", "up up down down. a person of culture, I see."],
     pet: ["ooh. yes. right there.", "prrrr. robots can purr, look it up.", "ok. you can stay.", "my favourite kind of input."],
 };
+const KONAMI = "ArrowUp,ArrowUp,ArrowDown,ArrowDown,ArrowLeft,ArrowRight,ArrowLeft,ArrowRight,b,a";
 const STUNT_TAG = { bounce: "boing", flip: "showing off", tumble: "tumbling", shake: "shaking it off", zoomies: "zoomies" };
 const lastLine = {};
 function line(kind) {
@@ -197,7 +208,7 @@ function create(createBody) {
         pokes: 0, lastPoke: 0, line: 0, lastSay: 0, lastActive: performance.now(), idleSaid: false,
         mood: "", moodUntil: 0, lit: 0, sulkUntil: 0, fakeSleepUntil: 0, ignoreUntil: 0, giggleUntil: 0,
         napping: false, awayAt: 0, cooldown: {}, path: null, takeoff: false, landingUntil: 0,
-        stunt: null, purrUntil: 0, pantUntil: 0, taps: [], px: 0, py: 0, skipPoke: 0, fast: false, waryUntil: 0, chases: 0,
+        stunt: null, purrUntil: 0, pantUntil: 0, drag: null, thrownAt: 0, throwRoll: 0, taps: [], px: 0, py: 0, skipPoke: 0, fast: false, waryUntil: 0, chases: 0,
         lastMove: 0, hoverSince: 0, idleLook: null, nextLook: 0, nextTrick: performance.now() + rand(25000, 40000), trickAt: 0, pointing: 0, busyUntil: 0, swoopUntil: 0, groomUntil: 0, nextGroom: performance.now() + rand(6000, 12000),
         last: performance.now(),
     };
@@ -617,13 +628,13 @@ function create(createBody) {
 
     // petting: the cursor rubbing back and forth over it (not clicking)
     let rub = { dir: 0, flips: [] };
-    function petCheck(e, v) {
-        const near = Math.hypot(e.clientX - s.x, e.clientY - s.y) < botPx() * 0.45;
-        if (!near || v < 120 || v > 2600 || s.mode === "sleep" || s.mode === "fly" || s.stunt) {
+    function petCheck(e, v, dx) {
+        const near = Math.hypot(e.clientX - s.x, e.clientY - s.y) < Math.max(40, botPx() * 0.45);
+        if (!near || v < 120 || v > 2600 || s.mode !== "perch" || s.stunt || (s.drag && s.drag.started)) {
             if (!near) rub = { dir: 0, flips: [] };
             return;
         }
-        const dir = Math.sign(e.movementX || 0);
+        const dir = Math.abs(dx) < 2 ? 0 : Math.sign(dx);
         if (!dir) return;
         const now = performance.now();
         if (rub.dir && dir !== rub.dir) rub.flips.push(now);
@@ -725,6 +736,161 @@ function create(createBody) {
     }
 
     hit.addEventListener("click", poke);
+
+    // ---------- grab and throw ----------
+    // press and drag it to carry it around; let go with some speed and it
+    // gets thrown: gravity, bounces off the screen edges, a roll, a landing,
+    // a shake, and it flies back. A gentle let-go just leaves it there.
+    hit.addEventListener("pointerdown", (e) => {
+        if (reduced || s.mode === "sleep" || (e.pointerType === "mouse" && e.button !== 0)) return;
+        // a finger needs a longer move to pick it up, so rubbing it still pets it
+        s.drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, started: false, pts: [], min: e.pointerType === "mouse" ? 10 : 34 };
+        try { hit.setPointerCapture(e.pointerId); } catch { /* old browsers */ }
+    });
+    hit.addEventListener("pointermove", (e) => {
+        const d = s.drag;
+        if (!d || e.pointerId !== d.id) return;
+        const now = performance.now();
+        d.x = e.clientX;
+        d.y = e.clientY;
+        d.pts.push([now, d.x, d.y]);
+        while (d.pts.length > 2 && now - d.pts[0][0] > 90) d.pts.shift();
+        if (!d.started && Math.hypot(d.x - d.x0, d.y - d.y0) > d.min) {
+            d.started = true;
+            if (s.stunt) endStunt();
+            s.mode = "held";
+            s.goal = s.path = s.arrive = null;
+            s.napping = false;
+            s.fakeSleepUntil = 0;
+            d.offX = s.x - d.x0; // keep the spot you grabbed under the pointer
+            d.offY = s.y - d.y0;
+            s.lastActive = now;
+            mood("surprised", 1500);
+            say(line("grabbed"), { ms: 1800, announce: true });
+        }
+        if (d.started && !d.wheee && d.pts.length > 1) {
+            const a = d.pts[0], b = d.pts[d.pts.length - 1];
+            if (b[0] > a[0] && Math.hypot(b[1] - a[1], b[2] - a[2]) / ((b[0] - a[0]) / 1000) > 1800) {
+                d.wheee = true;
+                mood("excited", 1500);
+                say(line("swung"), { ms: 1400 });
+            }
+        }
+    });
+    function release(e) {
+        const d = s.drag;
+        if (!d || e.pointerId !== d.id) return;
+        s.drag = null;
+        if (!d.started) return; // a plain click: poke() handles it
+        const now = performance.now();
+        s.skipPoke = now; // the click that ends a drag is not a poke
+        // throw speed from the moves in the last ~100ms before letting go; no
+        // recent move (held still, then let go) means no speed
+        const last = d.pts[d.pts.length - 1];
+        let vx = 0, vy = 0;
+        if (last && now - last[0] < 150) {
+            let pts = d.pts.filter((q) => last[0] - q[0] <= 100);
+            if (pts.length < 2) pts = d.pts.slice(-2); // slow screens send fewer moves
+            const a = pts[0], span = (last[0] - a[0]) / 1000;
+            if (span > 0.008 && span < 0.3) {
+                vx = (last[1] - a[1]) / span;
+                vy = (last[2] - a[2]) / span;
+            }
+        }
+        const sp = Math.hypot(vx, vy);
+        if (sp > 2600) { vx *= 2600 / sp; vy *= 2600 / sp; }
+        if (e.type === "pointercancel" || sp < 350) {
+            // set down gently: it just hovers where you left it
+            s.mode = "perch";
+            s.vx = s.vy = 0;
+            s.perchUntil = now + 2500;
+            if (s.docked) flyTo(dockSpot(), () => perch(performance.now()));
+            mood("happy", 1400);
+            say(line("putDown"), { ms: 1600, announce: true });
+            return;
+        }
+        s.mode = "thrown";
+        s.vx = vx;
+        s.vy = vy;
+        s.thrownAt = now;
+        mood("surprised", 2000);
+        say(line("thrown"), { ms: 1400, announce: true });
+    }
+    hit.addEventListener("pointerup", release);
+    hit.addEventListener("pointercancel", release);
+    function throwFrame(now, dt) {
+        s.busyUntil = Math.max(s.busyUntil, now + 1500); // nothing else moves it meanwhile
+        if (s.mode === "held") {
+            const d = s.drag;
+            if (!d) { s.mode = "perch"; return; }
+            const tx = d.x + d.offX, ty = d.y + d.offY;
+            const k = Math.min(1, dt * 30);
+            const nx = s.x + (tx - s.x) * k, ny = s.y + (ty - s.y) * k;
+            if (dt > 0) {
+                s.vx += ((nx - s.x) / dt - s.vx) * 0.5;
+                s.vy += ((ny - s.y) / dt - s.vy) * 0.5;
+            }
+            s.x = nx;
+            s.y = ny;
+            return;
+        }
+        // thrown: gravity, a little air drag, bounces off the screen edges
+        const m = botPx() * 0.32;
+        const header = document.querySelector(".header");
+        const top = (header ? Math.max(0, header.getBoundingClientRect().bottom) : 0) + m * 0.6;
+        const floor = H() - m;
+        s.vy += 2400 * dt;
+        s.vx *= Math.pow(0.55, dt);
+        s.x += s.vx * dt;
+        s.y += s.vy * dt;
+        s.throwRoll -= (s.vx * dt) / Math.max(30, m); // it rolls the way it travels
+        const bump = (v) => {
+            const p = Math.min(10, Math.abs(v) * 0.008);
+            pose.squash.v += p;
+            body.kick(p / 12);
+        };
+        if (s.x < m) { s.x = m; if (s.vx < 0) { bump(s.vx); s.vx *= -0.6; } }
+        if (s.x > W() - m) { s.x = W() - m; if (s.vx > 0) { bump(s.vx); s.vx *= -0.6; } }
+        if (s.y < top) { s.y = top; if (s.vy < 0) { bump(s.vy); s.vy *= -0.4; } }
+        if (s.y > floor) { s.y = floor; if (s.vy > 0) { bump(s.vy); s.vy *= -0.45; s.vx *= 0.75; } }
+        const resting = s.y >= floor - 1 && Math.abs(s.vy) < 140 && Math.abs(s.vx) < 90;
+        if (resting || now - s.thrownAt > 4500) {
+            s.mode = "perch";
+            s.vx = s.vy = 0;
+            s.perchUntil = now + 6000;
+            mood("dizzy", 1300);
+            say(line("thrownLand"), { ms: 2000, announce: true });
+            startStunt("shake", { then: () => flyTo(s.docked ? dockSpot() : perchSpot(), () => perch(performance.now())) });
+        }
+    }
+
+    // ---------- easter eggs ----------
+    // type "tok" anywhere (not in a text field) and it answers with its menu;
+    // the Konami code gets a show
+    let typed = "", keyTrail = [];
+    document.addEventListener("keydown", (e) => {
+        const tg = e.target;
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        if (tg && (tg.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName))) return;
+        keyTrail = [...keyTrail, e.key.length === 1 ? e.key.toLowerCase() : e.key].slice(-10);
+        if (keyTrail.join(",") === KONAMI) {
+            keyTrail = [];
+            if (s.mode === "sleep") wake();
+            mood("excited", 2600);
+            say(line("konami"), { ms: 2600, announce: true });
+            if (canStunt()) startStunt("zoomies", { then: () => { startStunt("flip", { side: 1 }); mood("in_love", 2400); } });
+            return;
+        }
+        typed = (typed + (e.key.length === 1 ? e.key.toLowerCase() : " ")).slice(-3);
+        if (typed === "tok") {
+            typed = "";
+            if (s.mode === "sleep") return wake();
+            s.lastActive = performance.now();
+            mood("happy", 1800);
+            say(line("called"), { menu: menuItems(), announce: true });
+            if (canStunt()) startStunt("bounce");
+        }
+    });
     // clicking like crazy around it (it hops, so not every click lands on
     // it): it has had enough and runs
     window.addEventListener("pointerdown", (e) => {
@@ -765,7 +931,7 @@ function create(createBody) {
                 say(line("shake"), { ms: 2000 });
             }
         }
-        if (lastPt && now - lastPt.t > 0) petCheck(e, Math.hypot(e.clientX - lastPt.x, e.clientY - lastPt.y) / ((now - lastPt.t) / 1000));
+        if (lastPt && now - lastPt.t > 0) petCheck(e, Math.hypot(e.clientX - lastPt.x, e.clientY - lastPt.y) / ((now - lastPt.t) / 1000), e.clientX - lastPt.x);
         lastPt = { x: e.clientX, y: e.clientY, t: now };
         if (s.napping) wakeNap();
     }, { passive: true });
@@ -886,7 +1052,10 @@ function create(createBody) {
         const t = now / 1000;
         let flying = false;
 
-        if (s.mode === "fly" && s.goal) {
+        const carried = s.mode === "held" || s.mode === "thrown";
+        if (carried) {
+            throwFrame(now, dt);
+        } else if (s.mode === "fly" && s.goal) {
             // motion blueprint: take off -> fly a curved, eased arc -> land.
             // Position comes from the path, velocity from the position, so
             // the heading, bank and limb physics all follow one smooth curve.
@@ -991,7 +1160,7 @@ function create(createBody) {
 
         const sleeping = s.mode === "sleep";
         const sf = stuntFrame(now, dt); // a running stunt's extra offsets
-        const zooming = flying || sf.fly;
+        const zooming = flying || sf.fly || s.mode === "thrown"; // flapping like mad when thrown
         const litT = s.hover ? 1 : now < s.swoopUntil || now < s.pointing ? 0.6 : 0;
         s.lit += (litT - s.lit) * Math.min(1, 6 * dt);
         const dozing = s.napping || now < s.fakeSleepUntil;
@@ -1000,6 +1169,7 @@ function create(createBody) {
         el.classList.toggle("is-flying", zooming);
         // the leader-line label reads out its state, like the GPU diagram's callouts
         const tag = sleeping ? "sleeping" : s.napping ? "napping" : now < s.fakeSleepUntil ? "sleeping, apparently"
+            : s.mode === "held" ? "picked up" : s.mode === "thrown" ? "airborne"
             : s.stunt ? STUNT_TAG[s.stunt.kind] : now < s.waryUntil ? (flying ? "running away" : "keeping its distance") : purring ? "purring" : now < s.pantUntil ? "panting"
             : now < s.ignoreUntil ? "not talking" : now < s.sulkUntil ? "sulking"
             : flying ? "flying" : moodNow ? moodNow.replace("_", " ") : "idle";
@@ -1026,6 +1196,13 @@ function create(createBody) {
         let yawT, pitchT, rollT, depthT;
         if (sleeping) {
             yawT = 0.35; pitchT = 0.3; depthT = 0.35;
+        } else if (carried) {
+            // held: dangles and swings with your hand, close to the screen;
+            // thrown: faces where it's going
+            const sp = Math.hypot(s.vx, s.vy);
+            yawT = s.mode === "thrown" && sp > 40 ? Math.atan2(s.vx, s.vy) : clamp(s.vx / 2000, -0.6, 0.6);
+            pitchT = s.mode === "held" ? clamp(s.vy / 2500, -0.4, 0.5) : 0.2;
+            depthT = s.mode === "held" ? 0.95 : 0.6;
         } else if (flying) {
             // face the real direction of travel: down the screen = toward us,
             // up the screen = away from us (its back shows), sideways = profile.
@@ -1072,7 +1249,13 @@ function create(createBody) {
         if (!flying && moodNow === "in_love") rollT += Math.sin(t * 1.6) * 0.1;
         if (purring && s.mouse) rollT += clamp((s.mouse.x - s.x) / 300, -1, 1) * 0.16; // tilts into the rub
         const pitch = step(pose.pitch, pitchT, dt) + sf.pitch;
-        const roll = step(pose.roll, rollT, dt) + trickRoll + sf.roll;
+        // after a throw, the roll unwinds to the nearest whole turn
+        if (s.mode !== "thrown" && s.throwRoll) {
+            const whole = Math.round(s.throwRoll / (Math.PI * 2)) * Math.PI * 2;
+            s.throwRoll += (whole - s.throwRoll) * Math.min(1, dt * 5);
+            if (Math.abs(whole - s.throwRoll) < 0.01) s.throwRoll = 0;
+        }
+        const roll = step(pose.roll, rollT, dt) + trickRoll + sf.roll + s.throwRoll;
         const depth = clamp(step(pose.depth, depthT, dt), -0.2, 1.25);
         const scale = 0.62 + depth * 0.63;
         // squash: stunts set it, landings kick it; a take-off crouches, then stretches
@@ -1129,7 +1312,7 @@ function create(createBody) {
         // reacts, 30fps while it calmly hovers, 10fps asleep, 4fps with
         // reduced motion. The limbs integrate the real time since the last
         // draw, so their physics stay the same at any rate.
-        const busy = zooming || s.stunt || purring || s.hover || now < s.moodUntil || now < s.pointing || now < s.landingUntil || s.trickAt;
+        const busy = zooming || carried || s.stunt || purring || s.hover || now < s.moodUntil || now < s.pointing || now < s.landingUntil || s.trickAt;
         const every = reduced ? 250 : sleeping ? 100 : busy ? 0 : 33;
         if (now - lastRender >= every) {
             const bodyDt = reduced ? 0.016 : Math.min(0.05, (now - (lastRender || now)) / 1000) || dt;
@@ -1187,6 +1370,9 @@ function create(createBody) {
             const f = Math.min(1, dt * 12);
             bub.x += (bx - bub.x) * f;
             bub.y += (by - bub.y) * f;
+            // the bubble grows while it types, so keep it on screen every frame
+            bub.x = clamp(bub.x, 8, Math.max(8, W() - bw - 8));
+            bub.y = clamp(bub.y, topMin, Math.max(topMin, H() - bh - 8));
             bubble.style.transform = `translate3d(${bub.x.toFixed(1)}px, ${bub.y.toFixed(1)}px, 0)`;
         } else bub.x = bub.y = bub.right = bub.level = null;
     }
@@ -1195,17 +1381,36 @@ function create(createBody) {
     return { watchSections };
 }
 
+function hasWebGL() {
+    try {
+        const c = document.createElement("canvas");
+        const gl = c.getContext("webgl2") || c.getContext("webgl");
+        if (!gl) return false;
+        const lose = gl.getExtension("WEBGL_lose_context");
+        if (lose) lose.loseContext(); // only a test: give the context back
+        return true;
+    } catch {
+        return false;
+    }
+}
+
 export default function initTok() {
     if (tok) return tok.watchSections(); // sections change on re-render
     if (loading) return;
     loading = true;
     // three.js loads only once the page is done and the browser is idle
-    const go = () => import(/* webpackChunkName: "tok3d" */ "./tok3d")
+    // without WebGL (graphics acceleration off, a blocked GPU) Tok is drawn
+    // flat on a 2D canvas instead, and three.js isn't downloaded at all
+    const flat = () => import(/* webpackChunkName: "tok2d" */ "./tok2d");
+    const go = () => (hasWebGL() ? import(/* webpackChunkName: "tok3d" */ "./tok3d") : flat())
         .then((m) => {
             tok = create(m.createBody);
-            if (tok) tok.watchSections();
+            // WebGL looked fine but wouldn't start: use the flat one
+            if (!tok && !m.flat) return flat().then((f) => { tok = create(f.createBody); });
+            return null;
         })
-        .catch(() => { /* offline or no WebGL: the site works without Tok */ });
+        .then(() => { if (tok) tok.watchSections(); })
+        .catch(() => { /* offline: the site works without Tok */ });
     const idle = (cb) => (window.requestIdleCallback ? window.requestIdleCallback(cb, { timeout: 2500 }) : setTimeout(cb, 1200));
     if (document.readyState === "complete") idle(go);
     else window.addEventListener("load", () => idle(go), { once: true });
