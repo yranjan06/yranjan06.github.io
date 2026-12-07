@@ -161,7 +161,7 @@ const renderProjectDetail = (projectId, t2) => {
 
     return /*html*/ `
         ${(0,_components_Path_js__WEBPACK_IMPORTED_MODULE_0__/* ["default"] */ .A)({ description: t.description })}
-        ${(0,_components_Deco_js__WEBPACK_IMPORTED_MODULE_5__/* ["default"] */ .A)(sections, 2).map((html, i) => `${Band(i + 1)}${html}`).join("")}
+        ${(0,_components_Deco_js__WEBPACK_IMPORTED_MODULE_5__/* ["default"] */ .Ay)(sections, 2).map((html, i) => `${Band(i + 1)}${html}`).join("")}
     `;
 });
 

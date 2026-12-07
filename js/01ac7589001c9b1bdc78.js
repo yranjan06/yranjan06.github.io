@@ -66,7 +66,7 @@ const Band = (n) => /*html*/ `
 `;
 
 /* harmony default export */ const views_About = ((t) => {
-    const sections = (0,Deco/* default */.A)([About(t.about), (0,Sections/* SkillRows */.Vt)(t.skills.title), Facts(t.facts)], 2);
+    const sections = (0,Deco/* default */.Ay)([About(t.about), (0,Sections/* SkillRows */.Vt)(t.skills.title), Facts(t.facts)], 2);
     return /*html*/ `
         ${(0,Path/* default */.A)({ description: t.description })}
         ${sections.map((html, i) => `${Band(i + 1)}${html}`).join("")}

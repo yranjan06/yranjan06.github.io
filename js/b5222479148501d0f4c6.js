@@ -14,7 +14,10 @@ __webpack_require__.d(__webpack_exports__, {
 
 // EXTERNAL MODULE: ./src/app/consts/media.js + 2 modules
 var media = __webpack_require__(289);
+// EXTERNAL MODULE: ./src/app/components/Deco.js
+var Deco = __webpack_require__(44);
 ;// ./src/app/blocks/home/Hero.js
+
 
 
 /* ---------- isometric logo ---------- */
@@ -80,82 +83,35 @@ function logoSvg() {
     const flat = [corner[0] + arm, corner[1]];
     const slope = [corner[0] + arm * 0.866, corner[1] + arm * 0.5];
 
+    // The logo is drawn twice: a dim base, and a bright copy that only shows
+    // through a soft spotlight mask centred on the cursor (see helpers/initHero.js).
     return /*html*/ `
-        <svg class="bp-hero__iso" viewBox="0 0 880 330" role="img" aria-label="The site logo drawn in 3D, isometric view">
+        <svg class="bp-hero__iso" viewBox="0 0 880 330" data-spot role="img" aria-label="The site logo drawn in 3D, isometric view">
             <defs>
                 <pattern id="bp-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
                     <line x1="0" y1="0" x2="0" y2="7" class="iso__hatch"/>
                 </pattern>
+                <pattern id="bp-hatch-lit" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                    <rect width="7" height="7" class="iso__hatch-bg"/>
+                    <line x1="0" y1="0" x2="0" y2="7" class="iso__hatch iso__hatch--lit"/>
+                </pattern>
+                <radialGradient id="bp-spot-grad" class="spot-grad" gradientUnits="userSpaceOnUse" cx="-999" cy="-999" r="170">
+                    <stop offset="0" stop-color="#fff"/>
+                    <stop offset=".45" stop-color="#fff" stop-opacity=".55"/>
+                    <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+                </radialGradient>
+                <mask id="bp-spot" maskUnits="userSpaceOnUse" x="-100" y="-100" width="1080" height="530">
+                    <rect x="-100" y="-100" width="1080" height="530" fill="url(#bp-spot-grad)"/>
+                </mask>
             </defs>
             <line class="bp-guide" x1="0" y1="0" x2="880" y2="330"/>
             <line class="bp-guide" x1="880" y1="0" x2="0" y2="330"/>
             <g class="iso">${slabs}</g>
+            <g class="iso iso--lit spot-lit" mask="url(#bp-spot)" aria-hidden="true">${slabs}</g>
             <g class="bp-angle">
                 <line x1="${corner[0]}" y1="${corner[1]}" x2="${flat[0] + 14}" y2="${flat[1]}"/>
                 <path d="M ${flat[0]} ${flat[1]} A ${arm} ${arm} 0 0 1 ${slope[0].toFixed(1)} ${slope[1].toFixed(1)}"/>
                 <text x="${flat[0] + 8}" y="${corner[1] + 22}">30°</text>
-            </g>
-        </svg>
-    `;
-}
-
-/* ---------- isometric GPU (desktop gutter) ---------- */
-// A bare GPU board in the same style as the logo: board, die, memory chips,
-// and PCIe fingers on the front edge. Units are arbitrary grid steps.
-function gpuSvg() {
-    const U = 3.6;
-    const ox = 100;
-    const oy = 46;
-    const P = (x, y, z) => [ox + (x - y) * U * 0.866, oy + (x + y) * U * 0.5 - z * U];
-    const box = (x, y, z, w, d, h, cls) => {
-        const top = [P(x, y, z + h), P(x + w, y, z + h), P(x + w, y + d, z + h), P(x, y + d, z + h)];
-        const right = [P(x + w, y, z), P(x + w, y + d, z), P(x + w, y + d, z + h), P(x + w, y, z + h)];
-        const front = [P(x, y + d, z), P(x + w, y + d, z), P(x + w, y + d, z + h), P(x, y + d, z + h)];
-        return `<g class="gpu__part ${cls}">
-            <polygon class="iso__wall" points="${pts(front)}"/>
-            <polygon class="iso__wall" points="${pts(right)}"/>
-            <polygon class="gpu__top" points="${pts(top)}"/>
-        </g>`;
-    };
-
-    const board = box(0, 0, 0, 40, 24, 1.2, "gpu__board");
-    const parts = [
-        { x: 4, y: 3, w: 6, d: 5, h: 1, cls: "gpu__mem" },
-        { x: 30, y: 3, w: 6, d: 5, h: 1, cls: "gpu__mem" },
-        { x: 14, y: 7, w: 12, d: 10, h: 2, cls: "gpu__die" },
-        { x: 4, y: 16, w: 6, d: 5, h: 1, cls: "gpu__mem" },
-        { x: 30, y: 16, w: 6, d: 5, h: 1, cls: "gpu__mem" },
-    ]
-        .sort((a, b) => a.x + a.y - (b.x + b.y))
-        .map((p) => box(p.x, p.y, 1.2, p.w, p.d, p.h, p.cls))
-        .join("");
-
-    // PCIe fingers on the front face of the board
-    const fingers = Array.from({ length: 12 }, (_, i) => {
-        const x = 8 + i * 1.4;
-        const a = P(x, 24, 0.15);
-        const b = P(x, 24, 1.05);
-        return `<line class="gpu__pin" x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}"/>`;
-    }).join("");
-
-    // leader lines to labels
-    const die = P(26, 7, 3.2);
-    const mem = P(36, 16, 2.2);
-    const pcie = P(14, 24, 0.6);
-
-    return /*html*/ `
-        <svg class="bp-hero__gpu-svg" viewBox="0 0 270 200" role="img" aria-label="Isometric drawing of a GPU board with die, memory chips and PCIe connector">
-            ${board}
-            ${fingers}
-            ${parts}
-            <g class="gpu__labels">
-                <path d="M ${die[0].toFixed(1)} ${die[1].toFixed(1)} L ${(die[0] + 30).toFixed(1)} ${(die[1] - 22).toFixed(1)} L ${(die[0] + 72).toFixed(1)} ${(die[1] - 22).toFixed(1)}"/>
-                <circle cx="${die[0].toFixed(1)}" cy="${die[1].toFixed(1)}" r="2"/>
-                <text x="${(die[0] + 32).toFixed(1)}" y="${(die[1] - 27).toFixed(1)}">T4 · 40 SMs</text>
-                <path d="M ${mem[0].toFixed(1)} ${mem[1].toFixed(1)} L ${(mem[0] + 26).toFixed(1)} ${(mem[1] + 6).toFixed(1)}"/>
-                <text x="${(mem[0] + 30).toFixed(1)}" y="${(mem[1] + 10).toFixed(1)}">vram</text>
-                <path d="M ${pcie[0].toFixed(1)} ${pcie[1].toFixed(1)} L ${(pcie[0] - 18).toFixed(1)} ${(pcie[1] + 18).toFixed(1)}"/>
-                <text x="${(pcie[0] - 52).toFixed(1)}" y="${(pcie[1] + 30).toFixed(1)}">pcie x16</text>
             </g>
         </svg>
     `;
@@ -189,14 +145,14 @@ const row = (iconName, content) => /*html*/ `
 
             <figure class="bp-hero__gpu" aria-hidden="true">
                 <figcaption class="bp-note bp-note--gpu">fig 0. a gpu, unboxed</figcaption>
-                ${gpuSvg()}
+                ${(0,Deco/* gpuBoard */.Br)()}
             </figure>
 
             <div class="bp-hero__stage">
                 ${logoSvg()}
                 <p class="bp-note bp-note--stage" aria-hidden="true">
                     <svg viewBox="0 0 40 40" class="bp-note__arrow"><path d="M30 34 C 14 30, 8 20, 10 6 M10 6 l-5 7 M10 6 l6 6"/></svg>
-                    my logo, extruded.<br>hover it
+                    hover to light it up,<br>click to press it
                 </p>
             </div>
 
@@ -215,8 +171,8 @@ const row = (iconName, content) => /*html*/ `
 
             <div class="bp-hero__info">
                 <div class="bp-hero__col">
-                    ${row("code", "LLM inference + AI systems")}
-                    ${row("pin", "India")}
+                    ${row("code", "LLM inference engineer")}
+                    ${row("pin", "India, working remotely")}
                     ${row("mail", `<a href="mailto:${email}">${email}</a>`)}
                 </div>
                 <div class="bp-hero__col">
@@ -309,7 +265,9 @@ function formatDate(date) {
 
                 <a href="/about-me" class="button">${t.button} -></a>
             </div>
-            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3C/svg%3E" data-src="/images/about-me-original.webp" alt="About Ranjan" class="lazy-loading about__image" loading="lazy">
+            <span class="about__frame">
+                <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3C/svg%3E" data-src="/images/about-me-original.webp" alt="About Ranjan" class="lazy-loading about__image" loading="lazy">
+            </span>
         </section>
     `;
 });
@@ -359,8 +317,6 @@ const contacts = [
 
 // EXTERNAL MODULE: ./src/app/blocks/home/Sections.js + 2 modules
 var Sections = __webpack_require__(982);
-// EXTERNAL MODULE: ./src/app/components/Deco.js
-var Deco = __webpack_require__(44);
 ;// ./src/app/views/Home.js
 
 
@@ -392,7 +348,7 @@ const Band = (n) => /*html*/ `
 
     return /*html*/`
         ${Hero(t.hero)}
-        ${(0,Deco/* default */.A)(sections, 4).map((html, i) => `${Band(i + 1)}${html}`).join("")}
+        ${(0,Deco/* default */.Ay)(sections, 4).map((html, i) => `${Band(i + 1)}${html}`).join("")}
     `;
 });
 

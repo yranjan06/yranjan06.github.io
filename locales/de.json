@@ -7,7 +7,7 @@
         "contacts": "kontakte"
     },
     "footer": {
-        "description": "offen für Inference / LLM-Serving-Rollen · remote oder in Indien.",
+        "description": "Offen für Remote-Rollen und Vertragsarbeit · Sitz in Indien",
         "copyright": "2025.ranjan",
         "media": "Medien"
     },
@@ -73,9 +73,9 @@
         "home": {
             "hero": {
                 "title": "Ranjan ist ein <span>KI-Ingenieur.</span> er <span>liefert.</span> das ist es.",
-                "description": "LLM-Inference-Ingenieur im Werden · ich baue Serving-Engines von Grund auf · ich erkläre, wie sie funktionieren · ich liefere KI-Systeme von Anfang bis Ende",
+                "description": "Ich baue LLM-Serving-Engines von Grund auf · Ich arbeite an schnellem, effizientem LLM-Serving · Ich liefere KI-Systeme von Anfang bis Ende",
                 "button": "Kontaktiere MICH =>",
-                "status": "offen für Rollen in Inference Engineering und LLM Serving. KI- oder Founding Engineer in frühen Teams passt auch."
+                "status": "Offen für Remote-Rollen und Vertragsarbeit mit Teams, die auf LLMs bauen: Inference, Serving und KI-Systeme in Produktion."
             },
             "quote": {
                 "text": "Wir brauchen andere, um wir selbst zu werden",
@@ -91,14 +91,15 @@
             "about": {
                 "title": "über",
                 "description": [
-                    "Ich bin ein autodidaktischer Dateningenieur mit einer Leidenschaft für die Entwicklung skalierbarer Systeme und zuverlässiger Datenpipelines. Ich genieße es, rohe Informationen durch effiziente Workflows und cloud-native Lösungen in aussagekräftige Einblicke zu verwandeln.",
-                    "Das Erforschen neuer Ansätze, das Verfeinern von Prozessen und das Lösen komplexer Herausforderungen hält mich inspiriert. Ich strebe danach, technische Präzision mit Kreativität zu verbinden und lerne und entwickle mich immer weiter, während die Datenlandschaft wächst."
+                    "Der Großteil der Latenz und der GPU-Kosten eines LLM-Produkts entsteht bei der Inference: wie Anfragen geplant werden, wie der KV-Cache Speicher nutzt und wie ausgelastet die GPU bleibt. Genau an dieser Schicht arbeite ich.",
+                    "Gerade baue ich eine kleine Serving-Engine im Stil von vLLM von Grund auf, mit Paged KV-Cache, Continuous Batching, Prefix Caching und Chunked Prefill, und teste sie auf Kaggle-GPUs.",
+                    "Außerdem liefere ich komplette KI-Produkte, von Voice-Agenten mit Barge-in-Erkennung bis zu RAG mit hybrider Suche, evaluiert mit RAGAS. Ich arbeite remote aus Indien und übernehme gern die komplette technische Verantwortung für ein kleines Team."
                 ],
                 "button": "Alle anzeigen"
             },
             "contacts": {
                 "title": "kontakte",
-                "text": "Ich bin an Freelance-Möglichkeiten interessiert. Wenn Sie jedoch andere Anfragen oder Fragen haben, zögern Sie nicht, mich zu kontaktieren",
+                "text": "Offen für Remote-Rollen und Vertragsarbeit mit Teams weltweit: Inference-Startups, frühe KI-Teams oder alle, die LLM-Produkte bauen. Oder einfach Hallo sagen und über Technik reden.",
                 "media": "Schreiben Sie mir hier",
                 "donate": "Spenden Sie mir hier"
             }
@@ -111,12 +112,12 @@
             "inProgress": "unvollendet"
         },
         "about": {
-            "description": "Wer bin ich",
+            "description": "Wer ich bin und wie ich arbeite",
             "about": {
                 "description": [
-                    "Ich bin ein autodidaktischer Dateningenieur mit einer Leidenschaft für den Aufbau skalierbarer Systeme, die rohe Daten in umsetzbare Erkenntnisse verwandeln.",
-                    "Über die Jahre habe ich Datenpipelines und cloud-native Lösungen entworfen und entwickelt, dabei Kreativität mit technischer Präzision verbunden, um reale Probleme zu lösen.",
-                    "Neugier treibt mich an — ich erforsche immer neue Technologien, Frameworks und bessere Wege, Datenflüsse intelligenter zu gestalten."
+                    "Ich bin Ingenieur mit Fokus auf LLM-Inference, den Teil eines KI-Produkts, der bestimmt, wie schnell es antwortet und was jede Anfrage kostet. Mich interessieren KV-Cache-Speicher, PagedAttention, Batching, Scheduling und Quantisierung, und ich lerne sie, indem ich sie baue.",
+                    "Mein aktuelles Projekt ist Tiny vLLM, eine Serving-Engine, die ich von Grund auf schreibe und auf Kaggle-GPUs laufen lasse. Außerdem schreibe ich <a href=\"https://github.com/BEFORE-GPU-ENGINEERING/BEFORE-GPU-ENGINEERING\" target=\"_blank\" rel=\"noopener\">Before GPU Engineering</a>, einen kostenlosen Lehrgang mit über 57 Kapiteln und über 560 Sternen auf GitHub, und unterrichte kleine vLLM-Sessions auf Englisch und Hinglish. Im Open-Source-Bereich habe ich <a href=\"https://github.com/dpkp/kafka-python/pull/2712\" target=\"_blank\" rel=\"noopener\">einen gemergten Fix in kafka-python</a> und arbeite an <a href=\"https://github.com/dendrux/dendrux/issues/46\" target=\"_blank\" rel=\"noopener\">Per-Block-Prompt-Caching für dendrux</a>.",
+                    "Vor der Inference habe ich Datenpipelines auf Azure gebaut. Heute leite ich die Technik bei der SarvaSetu Foundation und treffe die technischen Entscheidungen für ein kleines Team. Ob Festanstellung oder Vertrag: Ich bekomme gern ein echtes Problem und übernehme es, bis es in Produktion läuft."
                 ]
             },
             "skills": {

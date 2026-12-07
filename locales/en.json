@@ -7,7 +7,7 @@
         "contacts": "contacts"
     },
     "footer": {
-        "description": "open to inference / LLM serving roles · remote or India-based.",
+        "description": "Open to remote roles and contract work · Based in India",
         "copyright": "2025.ranjan",
         "media": "Media"
     },
@@ -77,9 +77,9 @@
         "home": {
             "hero": {
                 "title": "Ranjan is an <span>AI engineer.</span> he <span>ships.</span> that's it.",
-                "description": "LLM inference engineer in the making · I build serving engines from scratch · I teach how they work · I ship AI systems end to end",
+                "description": "I build LLM serving engines from scratch · I work on fast, efficient LLM serving · I ship AI systems end to end",
                 "button": "Contact ME =>",
-                "status": "open to inference engineering and LLM serving roles. AI or founding engineer at early-stage teams fits too."
+                "status": "Open to remote roles and contract work with teams building on LLMs: inference, serving, and production AI systems."
             },
             "quote": {
                 "text": "We need others to become ourselves",
@@ -95,14 +95,15 @@
             "about": {
                 "title": "about",
                 "description": [
-                    "i work on what happens between a prompt arriving and a token coming out. right now that means building a tiny vLLM from scratch on free kaggle gpus: kv cache, paged attention, continuous batching, prefix caching.",
-                    "i also ship ai systems end to end, from voice agents to retrieval, and i teach what i learn in english and hinglish. at sarvasetu foundation i make the technical calls for a small team."
+                    "Most of the latency and GPU cost in an LLM product comes from inference: how requests are scheduled, how the KV cache uses memory, and how busy the GPU stays. That is the layer I work on.",
+                    "Right now I am building a small vLLM-style serving engine from scratch, with paged KV cache, continuous batching, prefix caching and chunked prefill, and testing it on Kaggle GPUs.",
+                    "I also ship complete AI products, from voice agents with barge-in handling to hybrid-retrieval RAG evaluated with RAGAS. I work remotely from India and I am comfortable owning the full technical side for a small team."
                 ],
                 "button": "View all"
             },
             "contacts": {
                 "title": "contacts",
-                "text": "open to inference engineering and llm serving roles at inference startups. ai or founding engineer roles at early-stage teams fit too. or just say hi and talk tech.",
+                "text": "Open to remote roles and contract work with teams anywhere: inference startups, early-stage AI teams, or anyone shipping LLM products. Or just say hi and talk tech.",
                 "media": "Message me here",
                 "donate": "Donate me here"
             }
@@ -115,12 +116,12 @@
             "inProgress": "unfinished"
         },
         "about": {
-            "description": "Who am i",
+            "description": "Who I am and how I work",
             "about": {
                 "description": [
-                    "llm inference engineer in the making. i care about what happens between a prompt arriving and a token coming out: kv cache, paged attention, batching, scheduling, quantization.",
-                    "right now i am building a tiny vLLM from scratch on free kaggle gpus, starting my first open-source contributions, and teaching small vllm sessions in english and hinglish.",
-                    "before this i built data pipelines on azure. today i lead tech at sarvasetu foundation and make the technical calls for a small team. i like solving the actual problem, not just shipping a cool demo."
+                    "I am an engineer focused on LLM inference, the part of an AI product that decides how fast it answers and how much each request costs. I care about KV cache memory, PagedAttention, batching, scheduling and quantization, and I learn them by building them.",
+                    "My current project is Tiny vLLM, a serving engine I am writing from scratch and running on Kaggle GPUs. I also write <a href=\"https://github.com/BEFORE-GPU-ENGINEERING/BEFORE-GPU-ENGINEERING\" target=\"_blank\" rel=\"noopener\">Before GPU Engineering</a>, a free curriculum with 57+ chapters and 560+ stars on GitHub, and I teach small vLLM sessions in English and Hinglish. In open source, I have <a href=\"https://github.com/dpkp/kafka-python/pull/2712\" target=\"_blank\" rel=\"noopener\">a merged fix in kafka-python</a> and I am working on <a href=\"https://github.com/dendrux/dendrux/issues/46\" target=\"_blank\" rel=\"noopener\">per-block prompt caching for dendrux</a>.",
+                    "Before inference, I built data pipelines on Azure. Today I lead technology at SarvaSetu Foundation, where I make the technical decisions for a small team. Whether it is a full-time role or a contract, I like being given a real problem and owning it until it works in production."
                 ]
             },
             "skills": {

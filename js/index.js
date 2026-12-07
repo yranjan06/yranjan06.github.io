@@ -73,6 +73,66 @@ __webpack_require__.d(__webpack_exports__, {
 
 // EXTERNAL MODULE: ./src/app/consts/media.js + 2 modules
 var media = __webpack_require__(289);
+;// ./src/app/components/Footer.js
+
+
+// Blueprint footer: closes the page frame with a hatched band, then two cells
+// (who / elsewhere) and a bottom bar. Pages are not repeated here because the
+// navbar already lists them. Opaque, so the page's dot grid stops above it.
+const icon = (d) =>
+    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+
+const SOCIALS = [
+    { label: "GitHub", href: media/* default */.A.github, img: "github" },
+    { label: "X", href: media/* default */.A.X, img: "X" },
+    { label: "Discord", href: media/* default */.A.discord, img: "discord" },
+    { label: "YouTube", href: "https://www.youtube.com/@Port_8181", svg: icon(`<rect x="3" y="6" width="18" height="12" rx="3"/><path d="m10.5 9.5 4 2.5-4 2.5z"/>`) },
+    { label: "Medium", href: "https://medium.com/@ranjanydv.code", svg: icon(`<circle cx="7.5" cy="12" r="4.5"/><ellipse cx="16" cy="12" rx="2" ry="4.5"/><path d="M21 8v8"/>`) },
+];
+
+/* harmony default export */ const Footer = ((t) => {
+    // "open to … roles · remote or India-based." -> status line + detail line
+    const [status, detail] = t.description.split("·").map((s) => s.trim().replace(/\.$/, ""));
+    const year = new Date().getFullYear();
+
+    return /*html*/ `
+        <footer class="bp-foot">
+            <div class="bp-foot__frame">
+                <div class="bp-foot__band" aria-hidden="true"><span>end</span></div>
+
+                <div class="bp-foot__grid">
+                    <div class="bp-foot__cell bp-foot__me">
+                        <a class="bp-foot__logo" href="/">
+                            <img src="/images/logo.svg" alt="" width="20" height="20">
+                            <span>Ranjan Yadav</span>
+                        </a>
+                        <p class="bp-foot__status"><span class="bp-foot__dot" aria-hidden="true"></span>${status}</p>
+                        ${detail ? `<p class="bp-foot__detail">${detail}</p>` : ""}
+                        <a class="bp-foot__mail" href="mailto:${media/* default */.A.emailRaw}">${media/* default */.A.emailRaw}</a>
+                    </div>
+
+                    <div class="bp-foot__cell">
+                        <p class="bp-foot__label">${t.media}</p>
+                        <ul class="bp-foot__list">
+                            ${SOCIALS.map((s) => /*html*/ `
+                                <li><a href="${s.href}" target="_blank" rel="noopener me">
+                                    <span class="bp-foot__icon">${s.img ? `<img src="/images/icons/${s.img}.svg" alt="">` : s.svg}</span>${s.label}
+                                </a></li>`).join("")}
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="bp-foot__bar">
+                    <span>© ${year} ranjan yadav</span>
+                    <span>drawn by hand, served by github pages</span>
+                </div>
+            </div>
+        </footer>
+    `;
+});
+
+// EXTERNAL MODULE: ./src/app/consts/routes.js
+var routes = __webpack_require__(739);
 ;// ./src/app/components/MediaIcon.js
 
 
@@ -83,44 +143,6 @@ var media = __webpack_require__(289);
         </a>`;
 });
 
-;// ./src/app/components/Footer.js
-
-
-
-/* harmony default export */ const Footer = ((t) => {
-    return /*html*/ `
-        <footer class="footer">
-            <div class="container">
-                <div class="footer__inner">
-                    <div class="footer__info">
-                        <div class="footer__header">
-                            <div class="logo">
-                                <img src="/images/logo.svg" alt="logo" class="logo__img">
-                                <div class="logo__name">Ranjan</div>
-                            </div>
-                            <a class="footer__email" href="${media/* default */.A.email}">${media/* default */.A.emailRaw}</a>
-                        </div>
-
-                        <p class="footer__description">${t.description}</p>
-                    </div>
-                    <div class="footer__media">
-                        <div class="footer__title">${t.media}</div>
-                        <div class="footer__list">
-                            ${["X", "github", "discord"]
-                                .map((name) => MediaIcon({ name }))
-                                .join("")}
-                        </div>
-                    </div>
-                </div>
-                <div class="footer__copyright">© ${t.copyright.replace(/\d{4}/, new Date().getFullYear())}</div>
-            </div>
-
-        </footer>
-    `;
-});
-
-// EXTERNAL MODULE: ./src/app/consts/routes.js
-var routes = __webpack_require__(739);
 ;// ./src/app/components/Header.js
 
 
@@ -193,7 +215,7 @@ var localeHandler = __webpack_require__(788);
     const locale = await (0,localeHandler/* getLocale */.J)()
     const pageClasses = ["page", `page--${path.name}`];
 
-    if (path.name === "home") pageClasses.push("page--desktop-mobile");
+    // home used to render a 1024px canvas scaled down on phones; it is now responsive instead
 
     return /*html*/ `
         ${Header(locale.header, path.name)}
@@ -486,7 +508,7 @@ module.exports = webpackAsyncContext;
 /******/ 		// This function allow to reference async chunks
 /******/ 		__webpack_require__.u = (chunkId) => {
 /******/ 			// return url for filenames based on template
-/******/ 			return "js/" + {"76":"233c8d564df16461c676","133":"9d3f6d23bd7bef9be8f7","197":"828cbb4b33ff2da22655","441":"5a5b9e33b411d706f67e","573":"b1ec3c0c28bdeb38dbfc","733":"6be5923d250b56e39a95","840":"63a72ac0d64307ddfddd","847":"f33f1a896aae51623dec","942":"6b3f7fee3edeee7d9011","960":"976371b8f53b43fec44c"}[chunkId] + ".js";
+/******/ 			return "js/" + {"76":"2e8bb07888552dc406a7","133":"01ac7589001c9b1bdc78","197":"828cbb4b33ff2da22655","441":"5a5b9e33b411d706f67e","573":"b1ec3c0c28bdeb38dbfc","733":"42040a6308ca000f1d10","840":"63a72ac0d64307ddfddd","847":"cd34c5166fa22afff3ea","942":"b5222479148501d0f4c6","960":"976371b8f53b43fec44c"}[chunkId] + ".js";
 /******/ 		};
 /******/ 	})();
 /******/ 	
@@ -1017,15 +1039,19 @@ function applyDesktopMobileMode() {
 }
 
 ;// ./src/app/helpers/initHero.js
-// Live bits of the home hero: content-width label, IST clock, rotating tagline.
+// Live bits of the home hero: content-width label, IST clock, rotating tagline,
+// and the logo crop + click press.
 let timers = [];
 let initHero_observer = null;
+let cleanups = [];
 
 function stop() {
     timers.forEach(clearInterval);
     timers = [];
     if (initHero_observer) initHero_observer.disconnect();
     initHero_observer = null;
+    cleanups.forEach((fn) => fn());
+    cleanups = [];
 }
 
 function clockText() {
@@ -1037,10 +1063,34 @@ function clockText() {
     return `${ist} IST <span class="bp-hero__muted">// ${rel}</span>`;
 }
 
+// Hero logo: crop on phones and press on click. The cursor light itself is
+// handled for every 3D drawing by helpers/spotlight.js.
+function initLogo(hero) {
+    const svg = hero.querySelector(".bp-hero__iso");
+    if (!svg) return;
+
+    // phones: crop the wide drawing to just the logo so it fills the width
+    const narrow = window.matchMedia("(max-width: 640px)");
+    const fit = () => svg.setAttribute("viewBox", narrow.matches ? "270 0 540 330" : "0 0 880 330");
+    fit();
+    narrow.addEventListener("change", fit);
+    cleanups.push(() => narrow.removeEventListener("change", fit));
+
+    // click / tap: press both blocks down for a moment
+    const press = () => {
+        svg.classList.add("is-pressed");
+        setTimeout(() => svg.classList.remove("is-pressed"), 170);
+    };
+    svg.addEventListener("pointerdown", press);
+    cleanups.push(() => svg.removeEventListener("pointerdown", press));
+}
+
 function initHero() {
     stop();
     const hero = document.querySelector(".bp-hero");
     if (!hero) return;
+
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     const dim = hero.querySelector("[data-dim-width]");
     if (dim) {
@@ -1057,7 +1107,6 @@ function initHero() {
     }
 
     const tagline = hero.querySelector("[data-taglines]");
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (tagline && !reduced) {
         let lines = [];
         try { lines = JSON.parse(tagline.dataset.taglines); } catch { lines = []; }
@@ -1073,9 +1122,187 @@ function initHero() {
             }, 2600));
         }
     }
+
+    initLogo(hero);
+}
+
+;// ./src/app/helpers/spotlight.js
+// Cursor spotlight for every 3D drawing on the page (svg[data-spot]): the hero
+// logo, the hero GPU and the gutter diagrams. Each svg has a radial gradient
+// (.spot-grad) feeding a mask on a bright copy of the drawing (.spot-lit).
+// One pointer listener moves each gradient to the cursor in that svg's own
+// coordinates; values are eased per frame and only drawings on screen update.
+let state = null;
+
+function initSpotlights() {
+    if (state) state.destroy();
+    state = null;
+
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    if (reduced || !finePointer) return;
+
+    const items = [...document.querySelectorAll("svg[data-spot]")]
+        .map((svg) => ({
+            svg,
+            grad: svg.querySelector(".spot-grad"),
+            lit: svg.querySelector(".spot-lit"),
+            inView: false,
+            t: { x: -9999, y: -9999, a: 0 },
+            c: { x: -9999, y: -9999, a: 0 },
+        }))
+        .filter((it) => it.grad && it.lit);
+    if (!items.length) return;
+
+    let raf = 0;
+
+    const frame = () => {
+        let busy = false;
+        for (const it of items) {
+            if (!it.inView) continue;
+            const { t, c } = it;
+            if (c.x < -9000) { c.x = t.x; c.y = t.y; }
+            c.x += (t.x - c.x) * 0.2;
+            c.y += (t.y - c.y) * 0.2;
+            c.a += (t.a - c.a) * 0.12;
+            it.grad.setAttribute("cx", c.x.toFixed(1));
+            it.grad.setAttribute("cy", c.y.toFixed(1));
+            it.lit.style.setProperty("--spot-a", c.a.toFixed(3));
+            if (Math.abs(t.x - c.x) > 0.3 || Math.abs(t.y - c.y) > 0.3 || Math.abs(t.a - c.a) > 0.005) busy = true;
+        }
+        raf = busy ? requestAnimationFrame(frame) : 0;
+    };
+    const wake = () => { if (!raf) raf = requestAnimationFrame(frame); };
+
+    const onMove = (e) => {
+        for (const it of items) {
+            if (!it.inView) continue;
+            const ctm = it.svg.getScreenCTM();
+            if (!ctm) continue;
+            const pt = it.svg.createSVGPoint();
+            pt.x = e.clientX;
+            pt.y = e.clientY;
+            const p = pt.matrixTransform(ctm.inverse());
+            const vb = it.svg.viewBox.baseVal;
+            const m = Math.max(vb.width, vb.height) * 0.12;
+            const near = p.x > vb.x - m && p.x < vb.x + vb.width + m && p.y > vb.y - m && p.y < vb.y + vb.height + m;
+            it.t.a = near ? 1 : 0;
+            if (near) { it.t.x = p.x; it.t.y = p.y; }
+        }
+        wake();
+    };
+    const onLeave = () => { items.forEach((it) => { it.t.a = 0; }); wake(); };
+
+    const io = new IntersectionObserver((entries) => {
+        for (const entry of entries) {
+            const it = items.find((i) => i.svg === entry.target);
+            if (it) it.inView = entry.isIntersecting;
+        }
+    }, { rootMargin: "80px" });
+    items.forEach((it) => io.observe(it.svg));
+
+    window.addEventListener("pointermove", onMove, { passive: true });
+    document.addEventListener("pointerleave", onLeave);
+
+    state = {
+        destroy() {
+            window.removeEventListener("pointermove", onMove);
+            document.removeEventListener("pointerleave", onLeave);
+            io.disconnect();
+            cancelAnimationFrame(raf);
+        },
+    };
+}
+
+;// ./src/app/helpers/gutters.js
+// Measures the empty space left and right of the content frame and exposes it
+// as --gutter-l / --gutter-r (CSS px) on <html>. The gutter diagrams and the
+// hero GPU size themselves from these, and html.has-gutters turns them on only
+// when there is real room. Re-measured on resize.
+const MIN_GUTTER = 150;
+let gutters_observer = null;
+
+function measure() {
+    const root = document.documentElement;
+    const content = document.querySelector(".page .content");
+    if (!content) return;
+
+    const zoom = parseFloat(getComputedStyle(document.body).zoom) || 1;
+    const rect = content.getBoundingClientRect();
+    const cs = getComputedStyle(content);
+    const innerLeft = rect.left + parseFloat(cs.paddingLeft) * zoom;
+    const innerRight = rect.right - parseFloat(cs.paddingRight) * zoom;
+
+    // keep clear of the fixed side icons on the left
+    const icons = document.querySelector(".media-header");
+    const iconsRight = icons && getComputedStyle(icons).display !== "none" ? icons.getBoundingClientRect().right : 0;
+    const left = (innerLeft - iconsRight - 24) / zoom;
+    const right = (document.documentElement.clientWidth - innerRight - 16) / zoom;
+
+    root.style.setProperty("--gutter-l", `${Math.max(0, Math.round(left))}px`);
+    root.style.setProperty("--gutter-r", `${Math.max(0, Math.round(right))}px`);
+    root.classList.toggle("has-gutters", Math.min(left, right) >= MIN_GUTTER);
+    // the hero GPU shares the left gutter with the avatar dimension mark
+    root.classList.toggle("has-gpu-room", left >= 260);
+}
+
+// a short timer (not requestAnimationFrame) so it also settles in background tabs
+let timer = 0;
+const schedule = () => {
+    clearTimeout(timer);
+    timer = setTimeout(measure, 60);
+};
+
+function initGutters() {
+    measure();
+    if (!gutters_observer) {
+        // window resizes, plus layout shifts (fonts, images) that move the frame
+        window.addEventListener("resize", schedule, { passive: true });
+        gutters_observer = new ResizeObserver(schedule);
+        gutters_observer.observe(document.body);
+    }
+}
+
+;// ./src/app/helpers/expanders.js
+// Tap-to-expand on phones: card "details" buttons, "show all" under long lists,
+// and skill group headers. One delegated listener, so it survives SPA
+// re-renders. The buttons are hidden on desktop, where everything is open.
+let bound = false;
+
+function toggle(target, button, labels) {
+    const open = target.classList.toggle("is-open");
+    button.setAttribute("aria-expanded", String(open));
+    if (labels) button.textContent = open ? labels[1] : labels[0];
+}
+
+function initExpanders() {
+    if (bound) return;
+    bound = true;
+
+    document.addEventListener("click", (e) => {
+        const skill = e.target.closest(".bp-skills__name");
+        if (skill) {
+            toggle(skill.closest(".bp-skills__row"), skill);
+            return;
+        }
+
+        const btn = e.target.closest(".bp-more");
+        if (!btn) return;
+
+        if (btn.classList.contains("bp-more--list")) {
+            toggle(btn.previousElementSibling, btn, [btn.dataset.more, btn.dataset.less]);
+            return;
+        }
+
+        const card = btn.closest(".bp-cell, .bp-job");
+        if (card) toggle(card, btn, ["details", "less"]);
+    });
 }
 
 ;// ./src/app/index.js
+
+
+
 
 
 
@@ -1103,6 +1330,9 @@ async function render() {
 
     applyDesktopMobileMode();
     initHero();
+    initGutters();
+    initSpotlights();
+    initExpanders();
 
     // Reinitialize lazy loading and giscus after content change
     setTimeout(() => {
