@@ -10,6 +10,7 @@ import initHero from "./helpers/initHero";
 import initSpotlights from "./helpers/spotlight";
 import initGutters from "./helpers/gutters";
 import initExpanders from "./helpers/expanders";
+import initTok from "./helpers/tok";
 
 import "styles/styles.sass";
 
@@ -29,6 +30,7 @@ async function render() {
     initGutters();
     initSpotlights();
     initExpanders();
+    initTok();
 
     // Reinitialize lazy loading and giscus after content change
     setTimeout(() => {

@@ -26,5 +26,8 @@
     "serve": "webpack serve",
     "predeploy": "npm run build",
     "deploy": "gh-pages -d dist"
+  },
+  "dependencies": {
+    "three": "^0.170.0"
   }
 }
