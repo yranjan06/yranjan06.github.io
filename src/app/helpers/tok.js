@@ -49,15 +49,35 @@ const SECTIONS = {
     contacts: "this is where you say hi. it goes straight to his inbox.",
 };
 
-const POKES = [
-    ["hey!", "no touching the hardware, sir."],
-    ["excuse me.", "I'm a precision instrument."],
-    ["that tickles my sensors."],
-    ["ow. that was my KV cache."],
-    ["one more poke and I file a bug report.", "and I AM the bug."],
-    ["sir. this is a portfolio."],
-];
-const DIZZY = "ok that's it. I need a moment on the other side.";
+// what Tok says, by reaction. line() never repeats the same one twice in a row.
+const LINES = {
+    flinch: ["hey!", "ow.", "rude.", "ow. that was my KV cache.", "careful, I'm load-bearing.", "no touching the hardware, sir.", "excuse me. precision instrument here."],
+    dodge: ["missed me.", "too slow.", "nope.", "latency too high, try again.", "you'll have to batch better than that."],
+    giggle: ["hehe. stop.", "that tickles my sensors.", "ok ok, I'm awake.", "hehe. my fans are spinning."],
+    spin: ["wheee.", "do that again. actually, don't.", "I can see my own wings."],
+    sulk: ["I'm not talking to you.", "talk to the wing.", "hmph.", "we're done here."],
+    fakeSleep: ["zzz. I'm asleep. go away.", "this unit is in low power mode.", "zzz. leave a message after the beep."],
+    fakeSleepWoken: ["HEY. I was meditating.", "rude. I was defragmenting.", "I was NOT asleep."],
+    boop: ["boop.", "poke back.", "how do YOU like it?", "see? not fun."],
+    dizzy: ["ok that's it. I need a moment on the other side.", "everything is spinning. bye."],
+    hr: ["that's it. I'm reporting this to HR. I am HR.", "one more and I file a bug report. and I AM the bug."],
+    ignore: ["...", "still not talking.", "the wing has nothing to say.", "I can't hear you, I'm a robot."],
+    shake: ["whoa, careful with that cursor.", "is your cursor ok?", "easy there.", "are you trying to swat me?"],
+    scroll: ["slow down, I get motion sick.", "speedrunning the portfolio?", "whoa, the projects aren't going anywhere."],
+    copy: ["copying his stuff? he'd be flattered.", "ctrl+c spotted.", "taking notes? good."],
+    back: ["oh, you're back.", "missed you. a normal amount.", "welcome back. I kept your spot warm."],
+    nap: ["huh? I wasn't sleeping.", "I was just resting my LEDs.", "I'm up. totally up."],
+    dblclick: ["wheee!", "again! no, wait.", "barrel roll unlocked."],
+    context: ["no right-clicking the robot.", "I'm not a link, I'm a guy.", "inspect element? inspect yourself."],
+};
+const lastLine = {};
+function line(kind) {
+    const pool = LINES[kind];
+    let i = Math.floor(Math.random() * pool.length);
+    if (pool.length > 1 && i === lastLine[kind]) i = (i + 1) % pool.length;
+    lastLine[kind] = i;
+    return pool[i];
+}
 const HOVER_LINES = ["oh hi.", "need something?", "I'm friendly. mostly."];
 const IDLE_LINES = ["still reading? respect.", "psst. the projects are the good part.", "I'm just going to hover here. professionally."];
 
@@ -164,7 +184,8 @@ function create(createBody) {
         docked: false, canvas: CANVAS_BIG,
         perchUntil: 0, mouse: null, hover: false,
         pokes: 0, lastPoke: 0, line: 0, lastSay: 0, lastActive: performance.now(), idleSaid: false,
-        mood: "", moodUntil: 0, lit: 0, path: null, takeoff: false, landingUntil: 0,
+        mood: "", moodUntil: 0, lit: 0, sulkUntil: 0, fakeSleepUntil: 0, ignoreUntil: 0, giggleUntil: 0,
+        napping: false, awayAt: 0, cooldown: {}, path: null, takeoff: false, landingUntil: 0,
         lastMove: 0, hoverSince: 0, idleLook: null, nextLook: 0, nextTrick: performance.now() + rand(25000, 40000), trickAt: 0, pointing: 0, busyUntil: 0, swoopUntil: 0, groomUntil: 0, nextGroom: performance.now() + rand(6000, 12000),
         last: performance.now(),
     };
@@ -172,6 +193,7 @@ function create(createBody) {
     const pose = {
         yaw: spring(26, 8.5, 0.3), pitch: spring(32, 9), roll: spring(28, 7.5), depth: spring(16, 6.5, 0.4),
         spin: 0, lastYaw: 0.3, hvx: 0, hvy: 0, land: spring(70, 9),
+        offX: spring(42, 8), offY: spring(42, 8), // quick hops: dodge, boop
     };
     const botPx = () => s.canvas * 0.48 * (0.62 + pose.depth.x * 0.63);
 
@@ -342,39 +364,182 @@ function create(createBody) {
     function menuItems() {
         return document.getElementById("now") ? MENU_HOME : MENU_OTHER;
     }
+    // ---------- reactions ----------
+    // a reaction is a physical move plus a line from its pool
+    const ready = (key, ms) => {
+        const now = performance.now();
+        if (now < (s.cooldown[key] || 0)) return false;
+        s.cooldown[key] = now + ms;
+        return true;
+    };
+    const free = () => s.mode !== "sleep" && !bubble.classList.contains("is-open") && performance.now() > s.busyUntil;
+    function knock(power = 1) {
+        body.kick(power);
+        pose.depth.v -= 3.2 * power;
+        pose.yaw.v += rand(-1, 1) * 6 * power;
+        pose.roll.v += rand(-1, 1) * 5 * power;
+    }
+    const act = {
+        flinch() { knock(); mood(pick(["surprised", "confused"]), 1300); say(line("flinch"), { ms: 2000, announce: true }); },
+        dodge() {
+            // hop away from the cursor, then spring back
+            const dir = s.mouse ? Math.sign(s.x - s.mouse.x) || 1 : pick([-1, 1]);
+            pose.offX.v += dir * 1400;
+            pose.offY.v -= 500;
+            body.kick(0.6);
+            mood("happy", 1400);
+            say(line("dodge"), { ms: 1800, announce: true });
+        },
+        giggle() {
+            s.giggleUntil = performance.now() + 1100;
+            body.kick(0.5);
+            mood("happy", 1600);
+            say(line("giggle"), { ms: 2000, announce: true });
+        },
+        spin() { pose.spin = 13; body.kick(0.7); mood("excited", 1600); say(line("spin"), { ms: 1800, announce: true }); },
+        sulk() {
+            // turns its back to you
+            s.sulkUntil = performance.now() + 2800;
+            mood("angry", 2800);
+            say(line("sulk"), { ms: 2200, announce: true });
+        },
+        fakeSleep() {
+            s.fakeSleepUntil = performance.now() + 3600;
+            say(line("fakeSleep"), { ms: 2400, announce: true });
+        },
+        boop() {
+            // dashes at your cursor and springs back
+            const dx = s.mouse ? s.mouse.x - s.x : rand(-1, 1), dy = s.mouse ? s.mouse.y - s.y : rand(-1, 1);
+            const m = Math.hypot(dx, dy) || 1;
+            pose.offX.v += (dx / m) * 1800;
+            pose.offY.v += (dy / m) * 1800;
+            pose.depth.v += 3; // lunges toward you too
+            body.kick(1);
+            s.lit = 1;
+            mood("angry", 1500);
+            say(line("boop"), { ms: 1800, announce: true });
+        },
+        dizzy() {
+            mood("dizzy", 2600);
+            pose.spin = 14;
+            say(line("dizzy"), { ms: 1800, announce: true });
+            const box = contentBox();
+            const otherSide = box && s.x < (box.left + box.right) / 2 ? 1 : 0;
+            flyTo(perchSpot(otherSide), () => perch(performance.now()));
+        },
+        hr() {
+            s.ignoreUntil = performance.now() + 9000;
+            s.sulkUntil = s.ignoreUntil;
+            s.pokes = 0;
+            knock(0.6);
+            mood("angry", 3000);
+            say(line("hr"), { ms: 3000, announce: true });
+        },
+    };
+    // pokes escalate; every few the order shuffles a little so it stays fresh
+    const SCRIPT = [null, "flinch", "dodge", "giggle", "spin", "sulk", "fakeSleep", "boop", "dizzy", "hr"];
     function poke() {
         const now = performance.now();
         s.lastActive = now;
         if (s.mode === "sleep") return wake();
+        if (s.napping) return wakeNap();
+        // fake sleep busted
+        if (now < s.fakeSleepUntil) {
+            s.fakeSleepUntil = 0;
+            knock(1.2);
+            mood("surprised", 1200);
+            return say(line("fakeSleepWoken"), { ms: 2200, announce: true });
+        }
+        // giving you the silent treatment
+        if (now < s.ignoreUntil) {
+            knock(0.4);
+            return say(line("ignore"), { ms: 1500, announce: true });
+        }
 
-        // knocked back into the screen, spun a little, every limb jolted
-        body.kick(1);
-        pose.depth.v -= 3.2;
-        pose.yaw.v += rand(-1, 1) * 6;
-        pose.roll.v += rand(-1, 1) * 5;
-
-        s.pokes = now - s.lastPoke < 4000 ? s.pokes + 1 : 1;
+        s.pokes = now - s.lastPoke < 5000 ? s.pokes + 1 : 1;
         s.lastPoke = now;
 
-        if (s.pokes === 1 && !bubble.classList.contains("is-open")) {
-            mood("happy", 1600);
-            return say("hey! I'm tok. I live here. want a tour?", { menu: menuItems(), announce: true });
+        if (s.pokes === 1) {
+            knock(0.6);
+            if (!bubble.classList.contains("is-open")) {
+                mood("happy", 1600);
+                return say("hey! I'm tok. I live here. want a tour?", { menu: menuItems(), announce: true });
+            }
+            return act.flinch();
         }
-        if (s.pokes >= 7) {
-            s.pokes = 0;
-            mood("dizzy", 2600);
-            pose.spin = 14; // spins around on the way out
-            say(DIZZY, { ms: 1800, announce: true });
-            const box = contentBox();
-            const otherSide = box && s.x < (box.left + box.right) / 2 ? 1 : 0;
-            return flyTo(perchSpot(otherSide), () => perch(performance.now()));
-        }
-        mood(s.pokes > 4 ? "angry" : pick(["excited", "confused", "surprised"]), 1300);
-        const line = POKES[s.line++ % POKES.length];
-        say(line.join(" "), { menu: s.pokes < 3 ? menuItems() : null, ms: 2600, announce: true });
+        let move = SCRIPT[Math.min(s.pokes, SCRIPT.length - 1)];
+        // a little unpredictability in the middle of the script
+        if (s.pokes >= 2 && s.pokes <= 5 && Math.random() < 0.3) move = pick(["flinch", "dodge", "giggle", "spin"]);
+        act[move]();
+    }
+    function wakeNap() {
+        s.napping = false;
+        knock(0.8);
+        mood("surprised", 1200);
+        say(line("nap"), { ms: 2200 });
     }
 
     hit.addEventListener("click", poke);
+    hit.addEventListener("dblclick", () => {
+        // the two clicks already counted as pokes; a double-click is a trick instead
+        s.pokes = Math.max(0, s.pokes - 2);
+        s.trickAt = performance.now();
+        mood("excited", 1400);
+        say(line("dblclick"), { ms: 1600, announce: true });
+    });
+    hit.addEventListener("contextmenu", (e) => {
+        e.preventDefault(); // only on Tok itself, never the page
+        knock(0.5);
+        mood("confused", 1600);
+        say(line("context"), { ms: 2200, announce: true });
+    });
+    // shaking the cursor near it
+    let lastPt = null;
+    window.addEventListener("pointermove", (e) => {
+        const now = performance.now();
+        if (lastPt && now - lastPt.t > 0) {
+            const v = Math.hypot(e.clientX - lastPt.x, e.clientY - lastPt.y) / ((now - lastPt.t) / 1000);
+            const near = Math.hypot(e.clientX - s.x, e.clientY - s.y) < 230;
+            if (v > 3200 && near && free() && ready("shake", 12000)) {
+                pose.offX.v += Math.sign(s.x - e.clientX || 1) * 900;
+                body.kick(0.6);
+                mood("surprised", 1400);
+                say(line("shake"), { ms: 2000 });
+            }
+        }
+        lastPt = { x: e.clientX, y: e.clientY, t: now };
+        if (s.napping) wakeNap();
+    }, { passive: true });
+    // scrolling really fast
+    let lastScroll = { y: window.scrollY, t: performance.now() };
+    window.addEventListener("scroll", () => {
+        const now = performance.now(), dt = (now - lastScroll.t) / 1000;
+        if (dt > 0.03) {
+            const v = Math.abs(window.scrollY - lastScroll.y) / dt;
+            if (v > 5000 && free() && ready("scroll", 30000)) {
+                mood("dizzy", 1600);
+                say(line("scroll"), { ms: 2200 });
+            }
+            lastScroll = { y: window.scrollY, t: now };
+        }
+        if (s.napping) wakeNap();
+    }, { passive: true });
+    // copying text from the page
+    document.addEventListener("copy", () => {
+        if (s.mode === "sleep" || !ready("copy", 20000)) return;
+        mood("thinking", 1200);
+        setTimeout(() => mood("happy", 1500), 1200);
+        say(line("copy"), { ms: 2400 });
+    });
+    // leaving the tab and coming back
+    document.addEventListener("visibilitychange", () => {
+        const now = performance.now();
+        if (document.hidden) s.awayAt = now;
+        else if (s.awayAt && now - s.awayAt > 20000 && s.mode !== "sleep" && ready("back", 60000)) {
+            mood("excited", 1800);
+            setTimeout(() => say(line("back"), { ms: 2400 }), 400);
+        }
+    });
     hit.addEventListener("pointerenter", () => {
         s.hover = true;
         s.hoverSince = performance.now();
@@ -526,6 +691,8 @@ function create(createBody) {
                 if (!s.docked && now > s.perchUntil && now > s.busyUntil && !bubble.classList.contains("is-open")) {
                     flyTo(perchSpot(), () => perch(performance.now()));
                 }
+                // nobody around for a while: it dozes off (any movement wakes it)
+                if (!s.napping && now - s.lastActive > 90000 && !bubble.classList.contains("is-open")) s.napping = true;
                 if (!s.idleSaid && now - s.lastActive > 45000) {
                     s.idleSaid = true;
                     mood("thinking", 3500);
@@ -554,10 +721,13 @@ function create(createBody) {
         const sleeping = s.mode === "sleep";
         const litT = s.hover ? 1 : now < s.swoopUntil || now < s.pointing ? 0.6 : 0;
         s.lit += (litT - s.lit) * Math.min(1, 6 * dt);
-        const moodNow = sleeping ? "sleep" : now < s.moodUntil ? s.mood : s.hover ? "happy" : "";
+        const dozing = s.napping || now < s.fakeSleepUntil;
+        const moodNow = sleeping || dozing ? "sleep" : now < s.moodUntil ? s.mood : s.hover ? "happy" : "";
         el.classList.toggle("is-flying", flying);
         // the leader-line label reads out its state, like the GPU diagram's callouts
-        const tag = sleeping ? "sleeping" : flying ? "flying" : moodNow ? moodNow.replace("_", " ") : "idle";
+        const tag = sleeping ? "sleeping" : s.napping ? "napping" : now < s.fakeSleepUntil ? "sleeping, apparently"
+            : now < s.ignoreUntil ? "not talking" : now < s.sulkUntil ? "sulking"
+            : flying ? "flying" : moodNow ? moodNow.replace("_", " ") : "idle";
         if (tag !== tagShown) {
             tagShown = tag;
             tagText.textContent = tag;
@@ -592,7 +762,7 @@ function create(createBody) {
         } else {
             const lookAt = s.idleLook || s.mouse;
             const look = lookAt ? clamp((lookAt.x - s.x) / 500, -1, 1) * 0.45 : 0;
-            yawT = now < s.pointing ? towardContent * 0.75 : look;
+            yawT = now < s.sulkUntil ? Math.PI : now < s.pointing ? towardContent * 0.75 : look;
             const target = s.mouse && !s.idleLook ? s.mouse : s.idleLook;
             pitchT = 0.05 + (target ? clamp((target.y - s.y) / 1500, -0.12, 0.12) : 0);
             depthT = now < s.swoopUntil ? 1 : s.hover ? 0.78 : now < s.pointing ? 0.68 : 0.45;
@@ -644,8 +814,9 @@ function create(createBody) {
             }
         }
         bob -= trickHop;
+        if (now < s.giggleUntil) bob += Math.sin(t * 42) * 3; // giggling
         bob += step(pose.land, 0, dt); // landing settle
-        const px = s.x + swayX, py = s.y + bob;
+        const px = s.x + swayX + step(pose.offX, 0, dt), py = s.y + bob + step(pose.offY, 0, dt);
         if (dt > 0) {
             const nvx = (px - prev.x) / dt, nvy = (py - prev.y) / dt;
             const k = Math.min(1, 14 * dt);
@@ -677,7 +848,7 @@ function create(createBody) {
             lastRender = now;
             body.update({
                 dt: bodyDt, t, yaw, pitch, roll, scale,
-                flying, sleep: sleeping, speed,
+                flying, sleep: sleeping || dozing, speed,
                 ax: prev.ax, ay: prev.ay, gazeX, gazeY,
                 pointing: now < s.pointing, grooming: now < s.groomUntil && !flying,
                 mood: moodNow, lit: s.lit, curious: s.hover && !flying,
