@@ -338,3 +338,41 @@ $line-soft: color-mix(in srgb, var(--gray) 12%, transparent)
             gap: 12px
             padding-bottom: 0
             border-right: none
+
+// ---------- phones ----------
+@media (max-width: 640px)
+    .bp-post
+        &__side
+            padding: 14px 14px 0
+            font-size: 12px
+
+        &__index
+            font-size: 12px
+
+        &__main
+            padding: 10px 14px 16px
+            gap: 8px
+
+        &__title
+            font-size: 16px
+
+        &__excerpt
+            font-size: 14px
+            line-height: 1.6
+
+        &__read
+            display: inline-flex
+            align-items: center
+            min-height: 40px
+            font-size: 13.5px
+
+    // home preview: categories live on /blog, keep the list short here
+    #blogs .bp-post .bp-badges
+        display: none
+
+    #blogs .bp-post__excerpt
+        -webkit-line-clamp: 2
+
+    // home preview shows two posts; "View all" opens the full blog
+    #blogs .bp-post:nth-child(n + 3)
+        display: none

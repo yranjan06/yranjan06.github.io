@@ -289,3 +289,307 @@ $line-soft: color-mix(in srgb, var(--gray) 12%, transparent)
             margin-right: 8px
             font-weight: 400
             color: var(--primary)
+
+// about photo wrapper: only drawn on phones (see the phone block below)
+.about__frame
+    display: contents
+
+// ---------- tap-to-expand controls (helpers/expanders.js) ----------
+// hidden on desktop, where everything is shown
+.bp-more
+    display: none
+
+// skill group header is a button (for phones) that looks like plain text here
+.bp-skills__name
+    padding: 0
+    border: 0
+    background: none
+    font-family: inherit
+    line-height: inherit
+    text-align: left
+    cursor: default
+
+.bp-skills__count
+    display: none
+
+// ---------- phones ----------
+// type scale: body 14.5px, secondary 13px, labels and badges 12px minimum;
+// spacing on a 4 / 8 / 12 / 16 / 24 / 32 scale; tap targets 40px+
+@media (max-width: 640px)
+    .bp-sec
+        &__head
+            padding: 0 14px
+            margin-bottom: 12px
+
+            .h2
+                font-size: 24px
+                margin-right: 72px
+
+        &__meta
+            font-size: 12px
+
+        &__link
+            display: inline-flex
+            align-items: center
+            min-height: 40px
+            font-size: 13.5px
+
+        &__lead
+            padding: 0 14px
+            margin: -4px 0 14px
+            font-size: 13.5px
+            line-height: 1.6
+
+        &__sub
+            padding: 0 14px
+            margin: 24px 0 10px
+
+    // cards
+    .bp-cells
+        grid-template-columns: minmax(0, 1fr)
+
+    .bp-cell
+        gap: 8px
+        padding: 16px 14px
+
+        &__index, &__event
+            font-size: 12px
+
+        &__title
+            font-size: 17px
+            line-height: 1.35
+
+        &__text
+            font-size: 14.5px
+            line-height: 1.6
+
+        &__points
+            font-size: 14px
+            line-height: 1.6
+
+        &__hw
+            font-size: 13px
+
+        &__metric
+            font-size: 13px
+
+            span
+                font-size: 21px
+
+        &__foot
+            gap: 12px
+
+    // folded card: summary trimmed to 3 lines, details and badges hidden
+    .bp-cell:not(.is-open)
+        .bp-cell__points, .bp-cell__hw, .bp-cell__foot .bp-badges
+            display: none
+
+        .bp-cell__text
+            display: -webkit-box
+            -webkit-line-clamp: 3
+            -webkit-box-orient: vertical
+            overflow: hidden
+
+    .bp-more
+        display: inline-flex
+        align-items: center
+        gap: 8px
+        align-self: flex-start
+        min-height: 40px
+        padding: 0 14px
+        border: 1px solid color-mix(in srgb, var(--gray) 30%, transparent)
+        background: transparent
+        color: var(--white)
+        font-family: "Fira Code", monospace
+        font-size: 12.5px
+        cursor: pointer
+
+        &::before
+            content: "+"
+            color: var(--primary)
+
+        &[aria-expanded="true"]::before
+            content: "−"
+
+    .bp-more--list
+        margin: 12px 14px 0
+
+    .bp-links
+        gap: 4px 18px
+
+        a
+            display: inline-flex
+            align-items: center
+            min-height: 40px
+            font-size: 13.5px
+
+    .bp-badges
+        gap: 6px
+
+    .bp-badge
+        padding: 3px 9px
+        font-size: 12px
+
+    .bp-status
+        font-size: 12px
+
+    // rows (now, teaching, earlier work)
+    .bp-row
+        grid-template-columns: minmax(0, 1fr)
+        gap: 6px
+        padding: 14px
+
+        &__tag
+            font-size: 12.5px
+
+        &__text
+            font-size: 14.5px
+            line-height: 1.6
+
+    .bp-rows:not(.is-open) .bp-row--extra
+        display: none
+
+    .bp-cells:not(.is-open) .bp-cell--extra
+        display: none
+
+    // hackathons: compact 2-up tiles (title, event, link); details open full width
+    .bp-cells--compact
+        grid-template-columns: repeat(2, minmax(0, 1fr))
+
+        .bp-cell
+            padding: 14px 12px
+
+            &.is-open
+                grid-column: 1 / -1
+
+        .bp-cell__title
+            font-size: 15.5px
+
+        .bp-cell:not(.is-open) .bp-cell__text
+            display: none
+
+        .bp-more
+            padding: 0 12px
+
+    // experience: bullets and stack fold behind details
+    .bp-job:not(.is-open)
+        .bp-job__points, .bp-badges
+            display: none
+
+    .bp-job .bp-more
+        margin-top: 14px
+
+    // experience
+    .bp-job
+        padding: 16px 14px
+
+        &__org
+            font-size: 18px
+
+        &__role
+            font-size: 14px
+
+        &__was
+            font-size: 12.5px
+
+        &__text, &__points
+            font-size: 14.5px
+            line-height: 1.6
+
+    // skills: drop the illustration; each group folds under its name
+    .skills
+        .skills__content
+            flex-direction: column
+            gap: 0
+
+        .skills__illustrations
+            display: none
+
+    .bp-skills__row
+        grid-template-columns: minmax(0, 1fr)
+        gap: 0
+        padding: 0
+
+        &:not(.is-open) .bp-badges
+            display: none
+
+        &.is-open .bp-badges
+            padding: 0 14px 16px
+
+    .bp-skills__name
+        display: flex
+        align-items: center
+        width: 100%
+        min-height: 48px
+        padding: 0 14px
+        font-size: 14.5px
+        cursor: pointer
+
+    .bp-skills__count
+        display: inline
+        margin-left: auto
+        font-size: 12px
+        font-weight: 400
+        color: var(--gray)
+
+        &::after
+            content: "  +"
+            color: var(--primary)
+
+    .bp-skills__row.is-open .bp-skills__count::after
+        content: "  −"
+
+    // about: text first, photo below at a sensible size
+    .about
+        flex-direction: column
+        align-items: stretch
+        gap: 24px
+        padding: 0 14px
+
+        .about__content
+            min-width: 0
+
+        .about__text
+            margin-top: 16px
+            margin-bottom: 20px
+            gap: 14px
+
+        .about__description
+            font-size: 14.5px
+            line-height: 1.65
+
+        // photo keeps its curved corners; a red line traces the left and top
+        // edges of its square box, 8px out, so the square corner and the curve
+        // read as two shapes. Left-aligned: the red line sits on the text edge.
+        .about__frame
+            --gap: 8px
+            position: relative
+            display: block
+            width: 100%
+            max-width: 230px
+            align-self: flex-start
+            margin: var(--gap) 0 0 var(--gap)
+
+            &::before
+                content: ""
+                position: absolute
+                inset: 0
+                border-top: 1px solid var(--primary)
+                border-left: 1px solid var(--primary)
+                transform: translate(calc(var(--gap) * -1), calc(var(--gap) * -1))
+                pointer-events: none
+
+        .about__image
+            display: block
+            width: 100%
+            max-width: none
+
+    .contacts
+        padding: 0 14px
+
+        .contacts__description
+            font-size: 14.5px
+            line-height: 1.6
+
+        .contact
+            min-height: 44px

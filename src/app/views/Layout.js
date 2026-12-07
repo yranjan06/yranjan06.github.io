@@ -6,7 +6,7 @@ export default async (content, path) => {
     const locale = await getLocale()
     const pageClasses = ["page", `page--${path.name}`];
 
-    if (path.name === "home") pageClasses.push("page--desktop-mobile");
+    // home used to render a 1024px canvas scaled down on phones; it is now responsive instead
 
     return /*html*/ `
         ${Header(locale.header, path.name)}

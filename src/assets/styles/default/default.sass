@@ -4,12 +4,25 @@ html
     // dark native scrollbars and form controls
     color-scheme: dark
 
+// The page colour lives on <html>; the dot grid sits on its own fixed layer
+// behind everything. A fixed layer is composited once and never repainted on
+// scroll, unlike `background-attachment: fixed`, which repainted every frame
+// and flickered. (The old faint top glow is gone too: at ~5% it showed as a
+// curved band instead of a smooth fade.)
 body
-    background-color: var(--background)
-    background-image: radial-gradient(color-mix(in srgb, var(--gray) 9%, transparent) 1px, transparent 1.2px), radial-gradient(ellipse 120% 70% at 50% 0%, color-mix(in srgb, var(--gray) 5%, transparent), transparent 70%)
-    background-size: 22px 22px, 100% 100%
-    background-attachment: fixed
+    background-color: transparent
     color: var(--white)
+
+    &::before
+        content: ""
+        position: fixed
+        inset: 0
+        z-index: -1
+        pointer-events: none
+        background-image: radial-gradient(color-mix(in srgb, var(--gray) 9%, transparent) 1px, transparent 1.2px)
+        background-size: 22px 22px
+        transform: translateZ(0)
+
     font-family: "Fira Code", monospace
     display: flex
     gap: 112px
@@ -25,3 +38,15 @@ body
 
     circle
         fill: var(--gray)
+
+// links inside about paragraphs (home and /about-me) look like links
+.about__description a
+    color: var(--white)
+    text-decoration: underline
+    text-decoration-color: color-mix(in srgb, var(--gray) 45%, transparent)
+    text-underline-offset: 3px
+    transition: color .2s, text-decoration-color .2s
+
+    &:hover
+        color: var(--primary)
+        text-decoration-color: var(--primary)

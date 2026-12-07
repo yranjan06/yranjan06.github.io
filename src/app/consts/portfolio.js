@@ -5,7 +5,7 @@ export const now = {
     meta: "dec 2026",
     rows: [
         { tag: "building", text: "<b>Tiny vLLM</b>, a workload-aware inference engine on free Kaggle GPUs: paged KV cache, continuous batching, prefix caching, chunked prefill." },
-        { tag: "open source", text: "First contribution: dendrux issue #46, per-block prompt <code>cache_control</code>." },
+        { tag: "open source", text: "Working on <a href=\"https://github.com/dendrux/dendrux/issues/46\">dendrux #46</a>: per-block prompt <code>cache_control</code>. Earlier: a <a href=\"https://github.com/dpkp/kafka-python/pull/2712\">merged fix in kafka-python</a>." },
         { tag: "teaching", text: "Small vLLM group sessions in English and Hinglish, with a Local AI Workshop running week by week alongside." },
         { tag: "writing", text: "Before GPU Engineering, phase 5." },
     ],
@@ -41,7 +41,7 @@ export const inference = {
         {
             title: "Before GPU Engineering",
             status: "live",
-            summary: "A free, public curriculum on the road to GPU work. It picks up where my 33-chapter GPU Learning Series left off.",
+            summary: "A free, public curriculum on the road to GPU work, with 560+ stars and 70+ forks on GitHub. It picks up where my 33-chapter GPU Learning Series left off.",
             metric: { value: "57+", label: "live chapters, phase 5 in progress" }, // TODO VERIFY current count
             stack: ["writing", "gpu", "open"],
             links: [

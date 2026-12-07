@@ -50,89 +50,146 @@ $line-soft: color-mix(in srgb, var(--gray) 12%, transparent)
     width: 100%
     padding: 0 0 8px
 
-// ---------- random gutter decorations (wide desktop only) ----------
+// ---------- gutter diagrams ----------
+// each zone is the whole gutter box beside its section (width measured by
+// helpers/gutters.js, height = the section); the diagram scales to the largest
+// size that fits inside it, centred, without cropping
 .bp-slot
     position: relative
     width: 100%
 
-// one zone per gutter, as tall as the section; pieces that run past its
-// edges get cropped at the band lines
 .bp-zone
     display: none
     position: absolute
     top: 0
     bottom: 0
-    width: 300px
-    overflow: hidden
+    padding: 28px 20px
+    box-sizing: border-box
     pointer-events: none
-
-    @media (min-width: 1360px)
-        display: block
 
     &--left
         right: 100%
-
-        .bp-piece
-            right: var(--offset)
+        width: var(--gutter-l, 0px)
 
     &--right
         left: 100%
+        width: var(--gutter-r, 0px)
 
-        .bp-piece
-            left: var(--offset)
+html.has-gutters .bp-zone
+    display: flex
+    align-items: center
+    justify-content: center
 
 .bp-piece
-    position: absolute
-    top: var(--top)
-    width: var(--size)
-    opacity: var(--o)
-    color: var(--gray)
+    display: flex
+    flex-direction: column
+    align-items: center
+    gap: 10px
+    width: 100%
+    height: 100%
+    max-width: 400px
+    max-height: 420px
+
+    &__art
+        flex: 1 1 auto
+        min-height: 0
+        width: 100%
+        display: flex
+
+        // svg keeps its aspect ratio (xMidYMid meet) and fills the box
+        .dz
+            width: 100%
+            height: 100%
 
     &__label
-        display: block
-        margin-top: 6px
+        flex: none
         font-family: "Fira Code", monospace
-        font-size: 9.5px
+        font-size: 10px
         letter-spacing: .02em
         color: var(--gray)
         white-space: nowrap
 
-// 3D isometric diagrams (see components/Deco.js)
-.bp-iso
+// ---------- shared 3D drawing style (same look as the hero logo) ----------
+// .dz__base is drawn dim; .dz__lit is a bright copy revealed by the cursor
+// spotlight mask (helpers/spotlight.js)
+.dz
     display: block
     width: 100%
     height: auto
     overflow: visible
 
     polygon, line
-        stroke: color-mix(in srgb, var(--gray) 75%, transparent)
         stroke-width: 1
         stroke-linejoin: round
         vector-effect: non-scaling-stroke
 
-    .t
+    &__wall, &__flat
         fill: var(--background)
+        stroke: color-mix(in srgb, var(--gray) 34%, transparent)
 
-    .s
-        fill: color-mix(in srgb, var(--gray) 7%, var(--background))
+    &__top
+        stroke: color-mix(in srgb, var(--gray) 40%, transparent)
 
-    .s2
-        fill: color-mix(in srgb, var(--gray) 13%, var(--background))
+    &__hot
+        stroke: color-mix(in srgb, var(--primary) 60%, transparent)
+        stroke-width: 1.2
 
-    .f
-        fill: color-mix(in srgb, var(--gray) 22%, var(--background))
-
-    .r
-        fill: color-mix(in srgb, var(--primary) 28%, var(--background))
-        stroke: var(--primary)
-
-    .d
+    &__dash, &__dashline
         fill: none
+        stroke: color-mix(in srgb, var(--gray) 34%, transparent)
         stroke-dasharray: 3 3
 
-    .g
-        stroke-opacity: .45
+    &__grid
+        stroke: color-mix(in srgb, var(--gray) 18%, transparent)
 
-    .red
-        stroke: var(--primary)
+    &__red
+        stroke: color-mix(in srgb, var(--primary) 75%, transparent)
         stroke-width: 1.3
+
+    &__pin
+        stroke: color-mix(in srgb, #d4a24c 65%, transparent)
+        stroke-width: 1.4
+        stroke-linecap: round
+
+    &__leader
+        stroke: color-mix(in srgb, var(--gray) 45%, transparent)
+
+    &__text
+        fill: var(--gray)
+        font-family: "Fira Code", monospace
+
+    &__hatch-bg
+        fill: var(--background)
+
+    &__hatch
+        stroke: color-mix(in srgb, var(--gray) 18%, transparent)
+        stroke-width: 1
+
+    &__hatch--lit
+        stroke: color-mix(in srgb, var(--white) 75%, transparent)
+
+    &__lit
+        opacity: var(--spot-a, 0)
+        pointer-events: none
+
+        .dz__wall, .dz__flat, .dz__top, .dz__dash, .dz__dashline, .dz__leader
+            stroke: #fff
+
+        .dz__wall, .dz__flat
+            stroke-width: 1.3
+
+        .dz__grid
+            stroke: color-mix(in srgb, #fff 55%, transparent)
+
+        .dz__hot, .dz__red
+            stroke: var(--primary)
+            stroke-width: 1.7
+
+        .dz__pin
+            stroke: #e8b75a
+
+// ---------- phones: tighter rhythm between sections ----------
+@media (max-width: 640px)
+    .bp-band
+        height: 24px
+        margin: 28px 0

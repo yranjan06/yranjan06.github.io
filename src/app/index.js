@@ -8,6 +8,9 @@ import lazyLoader from "./helpers/lazyLoading";
 import initGiscus from "./helpers/initGiscus";
 import applyDesktopMobileMode from "./helpers/applyDesktopMobileMode";
 import initHero from "./helpers/initHero";
+import initSpotlights from "./helpers/spotlight";
+import initGutters from "./helpers/gutters";
+import initExpanders from "./helpers/expanders";
 
 import "styles/styles.sass";
 
@@ -25,6 +28,9 @@ async function render() {
 
     applyDesktopMobileMode();
     initHero();
+    initGutters();
+    initSpotlights();
+    initExpanders();
 
     // Reinitialize lazy loading and giscus after content change
     setTimeout(() => {

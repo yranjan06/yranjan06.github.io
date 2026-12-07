@@ -1,39 +1,236 @@
-.footer 
-    max-width: inherit
+// Blueprint footer (components/Footer.js): same frame column and lines as the
+// page, a hatched band to close the sheet, then cells and a bottom bar.
+// Opaque background so the page dot grid stops above it.
+$line: color-mix(in srgb, var(--gray) 22%, transparent)
+$line-soft: color-mix(in srgb, var(--gray) 12%, transparent)
+
+.bp-foot
+    position: relative
     width: 100%
-    border-top: 1px solid var(--gray)
-    padding-top: 32px
-    margin-bottom: 16px
+    margin-top: 0
+    font-family: "Fira Code", monospace
 
-    &__copyright
-        color: var(--gray)
-        text-align: center
+    // full-width solid backdrop covering the dot grid
+    &::before
+        content: ""
+        position: absolute
+        top: 0
+        bottom: 0
+        left: calc(50% - 50vw)
+        right: calc(50% - 50vw)
+        background: var(--background)
+        pointer-events: none
 
-    &__header
+    // same column as the page content (components/container.sass and the
+    // 820px desktop column), so the frame lines line up with the page above
+    &__frame
+        position: relative
+        margin: 0 auto
+        padding: 0 16px
+        box-sizing: border-box
+        max-width: 1024px
+
+        @media (min-width: 1024px)
+            max-width: 820px
+            padding: 0 28px
+
+        // phones: the page column uses a 4px edge here (components/container.sass)
+        @media (max-width: 500px)
+            padding: 0 4px
+
+    // ---------- closing band ----------
+    &__band
+        position: relative
+        height: 32px
+
+        &::before
+            content: ""
+            position: absolute
+            top: 0
+            bottom: 0
+            left: calc(50% - 50vw)
+            right: calc(50% - 50vw)
+            background-image: repeating-linear-gradient(-45deg, $line-soft 0 1px, transparent 1px 8px)
+            border-top: 1px solid $line
+            border-bottom: 1px solid $line
+
+        span
+            position: absolute
+            right: 10px
+            top: 50%
+            transform: translateY(-50%)
+            padding: 0 6px
+            font-size: 10px
+            color: var(--gray)
+            background: var(--background)
+
+    // ---------- cells ----------
+    &__grid
+        display: grid
+        grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr)
+        border-left: 1px solid $line
+        border-right: 1px solid $line
+
+    &__cell
         display: flex
-        gap: 32px
+        flex-direction: column
+        gap: 10px
+        padding: 22px 18px 24px
 
-    &__email
+        & + &
+            border-left: 1px dashed $line
+
+    &__logo
+        display: inline-flex
+        align-items: center
+        gap: 10px
+        font-size: 16px
+        font-weight: 600
+        color: var(--white)
+
+        img
+            width: 20px
+            height: 20px
+
+    &__status
+        display: flex
+        align-items: baseline
+        gap: 10px
+        margin: 6px 0 0
+        font-size: 13px
+        line-height: 1.55
+        color: var(--white)
+
+    &__dot
+        flex: none
+        width: 7px
+        height: 7px
+        border-radius: 50%
+        background: #22c55e
+        box-shadow: 0 0 0 3px color-mix(in srgb, #22c55e 20%, transparent)
+        transform: translateY(-1px)
+
+    &__detail
+        margin: 0 0 0 17px
+        font-size: 12px
         color: var(--gray)
+
+    &__mail
+        margin-top: 6px
+        font-size: 12.5px
+        color: var(--gray)
+        text-decoration: underline
+        text-decoration-color: $line
+        text-underline-offset: 3px
 
         &:hover
-            color: var(--white)
-    
-    &__description
-        margin-top: 16px
+            color: var(--primary)
 
-    &__inner
-        display: flex
-        justify-content: space-between
-        flex-wrap: wrap
-        gap: 32px
-        margin-bottom: 48px
+    &__label
+        margin: 0 0 4px
+        font-size: 11px
+        color: var(--gray)
+        letter-spacing: .04em
 
     &__list
         display: flex
+        flex-direction: column
         gap: 8px
-    
-    &__title
-        font:
-            weight: 500
-            size: 24px
+        margin: 0
+        padding: 0
+        list-style: none
+
+        a
+            display: inline-flex
+            align-items: center
+            gap: 10px
+            font-size: 13px
+            color: color-mix(in srgb, var(--white) 85%, transparent)
+            transition: color .2s
+
+            span[aria-hidden="true"]
+                color: var(--primary)
+
+            &:hover, &.is-here
+                color: var(--white)
+
+            &:hover .bp-foot__icon
+                border-color: var(--primary)
+
+    &__icon
+        display: inline-grid
+        place-items: center
+        width: 26px
+        height: 26px
+        border: 1px solid $line
+        color: var(--gray)
+        transition: border-color .2s
+
+        img, svg
+            width: 14px
+            height: 14px
+
+    // ---------- bottom bar ----------
+    &__bar
+        display: flex
+        justify-content: space-between
+        gap: 12px
+        flex-wrap: wrap
+        padding: 14px 18px 22px
+        border: 1px solid $line
+        border-bottom: none
+        font-size: 11px
+        color: var(--gray)
+
+// ---------- phones ----------
+@media (max-width: 640px)
+    .bp-foot
+        &__grid
+            grid-template-columns: minmax(0, 1fr)
+
+        &__cell
+            padding: 18px 14px
+
+            & + &
+                border-left: none
+                border-top: 1px dashed $line
+
+        &__bar
+            flex-direction: column
+            gap: 4px
+            padding: 12px 14px 20px
+
+// ---------- phones: readable sizes and tap targets ----------
+@media (max-width: 640px)
+    .bp-foot
+        &__logo
+            min-height: 44px
+
+        &__status
+            font-size: 14px
+
+        &__detail
+            font-size: 13px
+
+        &__mail
+            display: inline-flex
+            align-items: center
+            min-height: 40px
+            font-size: 13.5px
+
+        &__label
+            font-size: 12px
+
+        &__list
+            gap: 2px
+
+            a
+                min-height: 44px
+                font-size: 14px
+
+        &__icon
+            width: 30px
+            height: 30px
+
+        &__bar
+            font-size: 12px
