@@ -69,7 +69,16 @@ const LINES = {
     nap: ["huh? I wasn't sleeping.", "I was just resting my LEDs.", "I'm up. totally up."],
     dblclick: ["wheee!", "again! no, wait.", "barrel roll unlocked."],
     context: ["no right-clicking the robot.", "I'm not a link, I'm a guy.", "inspect element? inspect yourself."],
+    bounce: ["boing.", "I bounce back. it's a whole thing.", "rubber legs. don't ask.", "boing boing. ok, done."],
+    flip: ["backflip. you're welcome.", "stuck the landing.", "10 out of 10. the judges agree.", "did you see that? did you?"],
+    tumble: ["whoa whoa whoa.", "gravity is a scheduling bug.", "ok. ow. ok.", "I meant to do that."],
+    shakeOff: ["brrrr. shaking it off.", "ok. reset. clean slate.", "fine. I'm fine. totally fine."],
+    zoomies: ["ZOOMIES.", "can't stop. won't stop.", "too much caffeine in the firmware.", "wheeeeee."],
+    zoomiesEnd: ["pant pant. worth it.", "ok. I'm good. that was a lot.", "I regret nothing."],
+    midStunt: ["wait, I'm busy!", "one stunt at a time.", "hold on, I'm mid-air."],
+    pet: ["ooh. yes. right there.", "prrrr. robots can purr, look it up.", "ok. you can stay.", "my favourite kind of input."],
 };
+const STUNT_TAG = { bounce: "boing", flip: "showing off", tumble: "tumbling", shake: "shaking it off", zoomies: "zoomies" };
 const lastLine = {};
 function line(kind) {
     const pool = LINES[kind];
@@ -186,6 +195,7 @@ function create(createBody) {
         pokes: 0, lastPoke: 0, line: 0, lastSay: 0, lastActive: performance.now(), idleSaid: false,
         mood: "", moodUntil: 0, lit: 0, sulkUntil: 0, fakeSleepUntil: 0, ignoreUntil: 0, giggleUntil: 0,
         napping: false, awayAt: 0, cooldown: {}, path: null, takeoff: false, landingUntil: 0,
+        stunt: null, purrUntil: 0, pantUntil: 0,
         lastMove: 0, hoverSince: 0, idleLook: null, nextLook: 0, nextTrick: performance.now() + rand(25000, 40000), trickAt: 0, pointing: 0, busyUntil: 0, swoopUntil: 0, groomUntil: 0, nextGroom: performance.now() + rand(6000, 12000),
         last: performance.now(),
     };
@@ -194,6 +204,7 @@ function create(createBody) {
         yaw: spring(26, 8.5, 0.3), pitch: spring(32, 9), roll: spring(28, 7.5), depth: spring(16, 6.5, 0.4),
         spin: 0, lastYaw: 0.3, hvx: 0, hvy: 0, land: spring(70, 9),
         offX: spring(42, 8), offY: spring(42, 8), // quick hops: dodge, boop
+        squash: spring(260, 13), // squash (+) and stretch (-): landings, stunts
     };
     const botPx = () => s.canvas * 0.48 * (0.62 + pose.depth.x * 0.63);
 
@@ -266,6 +277,7 @@ function create(createBody) {
     function flyTo(spot, then) {
         // a flight from rest starts with a take-off (crouch, then lift)
         s.takeoff = !reduced && (s.mode === "perch" || s.mode === "sleep");
+        if (s.stunt) endStunt(); // a trip cuts a trick short, smoothly
         s.path = null; // the curved path is laid out on the next frame
         s.goal = spot;
         s.arrive = then || null;
@@ -436,11 +448,203 @@ function create(createBody) {
             say(line("hr"), { ms: 3000, announce: true });
         },
     };
+    // ---------- stunts: short physical tricks, like a pet showing off ----------
+    // A stunt owns a few extra offsets while it runs: x/y in px, extra pitch
+    // and roll, a yaw to hold, squash and stretch. When it ends, whatever
+    // offset is left goes to the hop springs, so Tok eases home from there.
+    const smooth = (u) => u * u * (3 - 2 * u);
+    const STUNT_MS = { bounce: 1800, flip: 1000, tumble: 1700, shake: 900, zoomies: 2600 };
+    const canStunt = () => !reduced && s.mode !== "fly" && s.mode !== "sleep";
+    function startStunt(kind, opts = {}) {
+        const now = performance.now();
+        // a stunt over a stunt: keep where the last one left the body
+        if (s.stunt) endStunt();
+        s.stunt = { kind, t0: now, ox: 0, oy: 0, vx: 0, vy: 0, lx: 0, ly: 0, pvx: 0, pvy: 0, ...opts };
+        s.busyUntil = Math.max(s.busyUntil, now + STUNT_MS[kind] + 400);
+    }
+    function endStunt() {
+        const st = s.stunt;
+        if (!st) return;
+        pose.offX.x += st.ox;
+        pose.offY.x += st.oy;
+        s.stunt = null;
+        if (st.then) st.then();
+    }
+    const NONE = { ox: 0, oy: 0, pitch: 0, roll: 0, yaw: null, yawAdd: 0, squash: 0, fly: false, speed: 0 };
+    function stuntFrame(now, dt) {
+        const st = s.stunt;
+        if (!st) return NONE;
+        const out = { ...NONE };
+        const ms = now - st.t0, u = clamp(ms / STUNT_MS[st.kind], 0, 1);
+        const k = s.canvas / CANVAS_BIG; // smaller moves when docked and small
+        const land = (power) => { pose.squash.v += power; body.kick(power / 14); };
+        let done = u >= 1;
+
+        if (st.kind === "bounce") {
+            // a rubber ball: crouch, launch, then each bounce loses half its speed
+            if (ms < 130) out.squash = 0.24;
+            else {
+                if (!st.launched) { st.launched = true; st.vy = -950 * Math.sqrt(k); pose.squash.v -= 5; }
+                st.vy += 3400 * dt;
+                st.oy += st.vy * dt;
+                if (st.oy > 0 && st.vy > 0) {
+                    land(Math.min(9, st.vy * 0.011));
+                    st.oy = 0;
+                    st.vy *= -0.5;
+                    if (st.vy > -170) { st.vy = 0; st.rest = st.rest || now; }
+                }
+                if (st.rest) done = now - st.rest > 250;
+                out.squash = clamp(-Math.abs(st.vy) / 5200, -0.2, 0);
+                out.roll = Math.sin(ms / 70) * 0.06 * (st.rest ? 0 : 1);
+            }
+            out.oy = st.oy;
+        } else if (st.kind === "flip") {
+            // backflip, turned side-on so you can actually see it go round
+            out.yaw = st.side * 1.25;
+            if (u < 0.17) out.squash = 0.26;
+            else {
+                const a = clamp((u - 0.17) / 0.66, 0, 1);
+                out.oy = -Math.sin(Math.PI * a) * 95 * k;
+                out.pitch = -Math.PI * 2 * smooth(a);
+                out.squash = -0.14 * Math.sin(Math.PI * a);
+                if (a >= 1 && !st.landed) { st.landed = true; land(8); }
+            }
+        } else if (st.kind === "tumble") {
+            // knocked over: an arc away from the cursor, rolling twice, then a
+            // wet-dog shake to pull itself together
+            const T = (2 * 620) / 2600; // time in the air
+            const air = Math.min(ms / 1000, T);
+            out.ox = st.dir * st.dist * (air / T);
+            out.oy = -620 * air + 0.5 * 2600 * air * air;
+            out.roll = -st.dir * Math.PI * 4 * smooth(air / T);
+            out.squash = ms / 1000 < T ? -0.1 : 0;
+            if (ms / 1000 >= T) {
+                if (!st.landed) {
+                    st.landed = true;
+                    land(10);
+                    mood("happy", 1600);
+                    say(line("shakeOff"), { ms: 1600 });
+                }
+                const v = (ms / 1000 - T) / 0.9; // the shake
+                if (v < 1) {
+                    const fade = Math.pow(1 - v, 1.4);
+                    out.yawAdd = Math.sin(ms / 25) * 0.55 * fade;
+                    out.roll += Math.sin(ms / 25 + 0.8) * 0.18 * fade;
+                    out.squash = Math.sin(ms / 25) * 0.05 * fade;
+                    if (now > (st.kickAt || 0)) { body.kick(0.3); st.kickAt = now + 140; }
+                }
+            }
+        } else if (st.kind === "shake") {
+            const fade = Math.pow(1 - u, 1.4);
+            out.yawAdd = Math.sin(ms / 25) * 0.55 * fade;
+            out.roll = Math.sin(ms / 25 + 0.8) * 0.18 * fade;
+            out.squash = Math.sin(ms / 25) * 0.05 * fade;
+            if (now > (st.kickAt || 0)) { body.kick(0.3); st.kickAt = now + 140; }
+        } else if (st.kind === "zoomies") {
+            // pet zoomies: two fast figure eights around its spot, then panting
+            const R = Math.pow(Math.sin(Math.PI * u), 0.6);
+            const th = Math.PI * 2 * 2 * smooth(u);
+            out.ox = 150 * k * R * Math.sin(th);
+            out.oy = 110 * k * R * Math.sin(th) * Math.cos(th);
+            out.fly = true;
+        }
+
+        // heading from its own motion, for the stunts that travel
+        if (dt > 0) {
+            const f = Math.min(1, 10 * dt);
+            st.pvx += ((out.ox - st.lx) / dt - st.pvx) * f;
+            st.pvy += ((out.oy - st.ly) / dt - st.pvy) * f;
+        }
+        st.lx = out.ox;
+        st.ly = out.oy;
+        out.speed = clamp(Math.hypot(st.pvx, st.pvy) / 620, 0, 1);
+        if (out.fly && Math.hypot(st.pvx, st.pvy) > 60) out.yaw = Math.atan2(st.pvx, st.pvy);
+        st.ox = out.ox;
+        st.oy = out.oy;
+        if (done) {
+            // the springs take over the offset from this frame on, so it
+            // must not be added a second time here
+            endStunt();
+            out.ox = out.oy = 0;
+        }
+        return out;
+    }
+    Object.assign(act, {
+        bounce() {
+            if (!canStunt()) return act.flinch();
+            startStunt("bounce");
+            mood("happy", 1800);
+            say(line("bounce"), { ms: 1800, announce: true });
+        },
+        flip() {
+            if (!canStunt()) return act.spin();
+            startStunt("flip", { side: s.mouse && s.mouse.x < s.x ? -1 : 1 });
+            mood("excited", 1500);
+            say(line("flip"), { ms: 1800, announce: true });
+        },
+        tumble() {
+            if (!canStunt()) return act.flinch();
+            // away from the cursor, unless that would leave the screen
+            let dir = s.mouse ? Math.sign(s.x - s.mouse.x) || 1 : pick([-1, 1]);
+            const room = (d) => (d > 0 ? W() - 70 - s.x : s.x - 70);
+            if (room(dir) < 120) dir = -dir;
+            startStunt("tumble", { dir, dist: clamp(room(dir), 0, 260 * (s.canvas / CANVAS_BIG)) });
+            mood("dizzy", 1300);
+            say(line("tumble"), { ms: 1300, announce: true });
+        },
+        shake() {
+            if (!canStunt()) return act.giggle();
+            startStunt("shake");
+            mood("confused", 1200);
+            say(line("shakeOff"), { ms: 1600, announce: true });
+        },
+        zoomies() {
+            if (!canStunt()) return act.spin();
+            startStunt("zoomies", {
+                then: () => {
+                    s.pantUntil = performance.now() + 2000;
+                    mood("happy", 2200);
+                    say(line("zoomiesEnd"), { ms: 2000 });
+                },
+            });
+            mood("excited", 2600);
+            say(line("zoomies"), { ms: 1800, announce: true });
+        },
+    });
+
+    // petting: the cursor rubbing back and forth over it (not clicking)
+    let rub = { dir: 0, flips: [] };
+    function petCheck(e, v) {
+        const near = Math.hypot(e.clientX - s.x, e.clientY - s.y) < botPx() * 0.45;
+        if (!near || v < 120 || v > 2600 || s.mode === "sleep" || s.mode === "fly" || s.stunt) {
+            if (!near) rub = { dir: 0, flips: [] };
+            return;
+        }
+        const dir = Math.sign(e.movementX || 0);
+        if (!dir) return;
+        const now = performance.now();
+        if (rub.dir && dir !== rub.dir) rub.flips.push(now);
+        rub.dir = dir;
+        rub.flips = rub.flips.filter((t) => now - t < 1500);
+        if (rub.flips.length >= 4) {
+            rub.flips = [];
+            const first = now > s.purrUntil;
+            s.purrUntil = now + 2600;
+            s.perchUntil = Math.max(s.perchUntil, now + 9000);
+            s.lastActive = now;
+            mood("in_love", 2600);
+            if (first && ready("pet", 5000)) say(line("pet"), { ms: 2000, announce: true });
+        }
+    }
+
     // pokes escalate; every few the order shuffles a little so it stays fresh
-    const SCRIPT = [null, "flinch", "dodge", "giggle", "spin", "sulk", "fakeSleep", "boop", "dizzy", "hr"];
+    const SCRIPT = [null, "flinch", "bounce", "giggle", "flip", "dodge", "tumble", "sulk", "zoomies", "fakeSleep", "boop", "dizzy", "hr"];
+    const SHUFFLE = ["flinch", "dodge", "giggle", "spin", "bounce", "flip", "shake"];
     function poke() {
         const now = performance.now();
         s.lastActive = now;
+        // being played with: stay put instead of wandering off mid-game
+        if (s.mode === "perch") s.perchUntil = Math.max(s.perchUntil, now + 9000);
         if (s.mode === "sleep") return wake();
         if (s.napping) return wakeNap();
         // fake sleep busted
@@ -456,6 +660,14 @@ function create(createBody) {
             return say(line("ignore"), { ms: 1500, announce: true });
         }
 
+        // poked mid-stunt: it wobbles but finishes the trick
+        if (s.stunt) {
+            body.kick(0.4);
+            pose.squash.v += 3;
+            if (ready("mid", 2500)) say(line("midStunt"), { ms: 1300, announce: true });
+            return;
+        }
+
         s.pokes = now - s.lastPoke < 5000 ? s.pokes + 1 : 1;
         s.lastPoke = now;
 
@@ -469,7 +681,7 @@ function create(createBody) {
         }
         let move = SCRIPT[Math.min(s.pokes, SCRIPT.length - 1)];
         // a little unpredictability in the middle of the script
-        if (s.pokes >= 2 && s.pokes <= 5 && Math.random() < 0.3) move = pick(["flinch", "dodge", "giggle", "spin"]);
+        if (s.pokes >= 2 && s.pokes <= 6 && Math.random() < 0.3) move = pick(SHUFFLE);
         act[move]();
     }
     function wakeNap() {
@@ -507,6 +719,7 @@ function create(createBody) {
                 say(line("shake"), { ms: 2000 });
             }
         }
+        if (lastPt && now - lastPt.t > 0) petCheck(e, Math.hypot(e.clientX - lastPt.x, e.clientY - lastPt.y) / ((now - lastPt.t) / 1000));
         lastPt = { x: e.clientX, y: e.clientY, t: now };
         if (s.napping) wakeNap();
     }, { passive: true });
@@ -619,6 +832,7 @@ function create(createBody) {
     // ---------- frame ----------
     const prev = { x: s.x, y: s.y, vx: 0, vy: 0, ax: 0, ay: 0 };
     let lastRender = 0;
+    const bub = { x: null, y: null, right: null, level: null }; // the bubble's smoothed spot
     function frame(now) {
         requestAnimationFrame(frame);
         const dt = Math.min(0.05, (now - s.last) / 1000);
@@ -667,6 +881,7 @@ function create(createBody) {
                     y = g.y;
                     // land: a soft touchdown with a little spring settle
                     pose.land.v += 160;
+                    pose.squash.v += 4;
                     s.landingUntil = now + 380;
                     s.path = null;
                     const then = s.arrive;
@@ -719,13 +934,17 @@ function create(createBody) {
         }
 
         const sleeping = s.mode === "sleep";
+        const sf = stuntFrame(now, dt); // a running stunt's extra offsets
+        const zooming = flying || sf.fly;
         const litT = s.hover ? 1 : now < s.swoopUntil || now < s.pointing ? 0.6 : 0;
         s.lit += (litT - s.lit) * Math.min(1, 6 * dt);
         const dozing = s.napping || now < s.fakeSleepUntil;
+        const purring = now < s.purrUntil;
         const moodNow = sleeping || dozing ? "sleep" : now < s.moodUntil ? s.mood : s.hover ? "happy" : "";
-        el.classList.toggle("is-flying", flying);
+        el.classList.toggle("is-flying", zooming);
         // the leader-line label reads out its state, like the GPU diagram's callouts
         const tag = sleeping ? "sleeping" : s.napping ? "napping" : now < s.fakeSleepUntil ? "sleeping, apparently"
+            : s.stunt ? STUNT_TAG[s.stunt.kind] : purring ? "purring" : now < s.pantUntil ? "panting"
             : now < s.ignoreUntil ? "not talking" : now < s.sulkUntil ? "sulking"
             : flying ? "flying" : moodNow ? moodNow.replace("_", " ") : "idle";
         if (tag !== tagShown) {
@@ -733,7 +952,7 @@ function create(createBody) {
             tagText.textContent = tag;
         }
         el.classList.toggle("is-docked", s.docked);
-        const speed = clamp(Math.hypot(s.vx, s.vy) / 620, 0, 1);
+        const speed = Math.max(clamp(Math.hypot(s.vx, s.vy) / 620, 0, 1), sf.speed);
 
         // barrel roll trick: a hop with a full roll
         let trickRoll = 0, trickHop = 0;
@@ -752,7 +971,6 @@ function create(createBody) {
         if (sleeping) {
             yawT = 0.35; pitchT = 0.3; depthT = 0.35;
         } else if (flying) {
-            // turn to show its side in the direction of travel
             // face the real direction of travel: down the screen = toward us,
             // up the screen = away from us (its back shows), sideways = profile.
             // The heading comes from a smoothed velocity so it never snaps.
@@ -773,7 +991,10 @@ function create(createBody) {
                 thinking: [0.08, 0], surprised: [-0.1, 0.1], happy: [-0.04, 0.05],
             }[moodNow];
             if (POSE) { pitchT += POSE[0]; depthT += POSE[1]; }
+            if (sf.fly) { pitchT = 0.3 * speed; depthT = 0.55; } // zoomies lean like flight
+            if (purring) depthT = Math.max(depthT, 0.85); // leans into the hand
         }
+        if (sf.yaw != null) yawT = sf.yaw;
         if (reduced) depthT = 0.5;
         // dizzy spin decays; bank into turns from the yaw rate
         if (pose.spin) {
@@ -786,16 +1007,22 @@ function create(createBody) {
         }
         // always turn the short way round (no full spins when crossing behind)
         yawT = pose.yaw.x + wrapAngle(yawT - pose.yaw.x);
-        const yaw = step(pose.yaw, yawT, dt);
-        const yawRate = (yaw - pose.lastYaw) / (dt || 1);
-        pose.lastYaw = yaw;
+        const yawS = step(pose.yaw, yawT, dt);
+        const yawRate = (yawS - pose.lastYaw) / (dt || 1);
+        pose.lastYaw = yawS;
+        const yaw = yawS + sf.yawAdd; // a shake wiggles it without banking
         rollT = sleeping ? 0.05 : clamp(-yawRate * 0.12 - s.vx / 4000, -0.45, 0.45);
         if (!flying && moodNow === "confused") rollT += 0.12;
         if (!flying && moodNow === "in_love") rollT += Math.sin(t * 1.6) * 0.1;
-        const pitch = step(pose.pitch, pitchT, dt);
-        const roll = step(pose.roll, rollT, dt) + trickRoll;
+        if (purring && s.mouse) rollT += clamp((s.mouse.x - s.x) / 300, -1, 1) * 0.16; // tilts into the rub
+        const pitch = step(pose.pitch, pitchT, dt) + sf.pitch;
+        const roll = step(pose.roll, rollT, dt) + trickRoll + sf.roll;
         const depth = clamp(step(pose.depth, depthT, dt), -0.2, 1.25);
         const scale = 0.62 + depth * 0.63;
+        // squash: stunts set it, landings kick it; a take-off crouches, then stretches
+        let squashT = sf.squash;
+        if (s.path && now < s.path.t0) squashT += s.path.t0 - now > 255 ? 0.2 : -0.12;
+        const squash = step(pose.squash, squashT, dt);
 
         // body language: each emotion has its own hover rhythm and posture
         //   amp/freq: bob, dy: sits higher or lower, sway: side to side
@@ -812,11 +1039,14 @@ function create(createBody) {
                 bob = Math.sin(t * bodyMood.freq) * bodyMood.amp + (bodyMood.dy || 0);
                 swayX = Math.sin(t * bodyMood.freq * 0.5) * (bodyMood.sway || 0);
             }
+            if (purring) bob += Math.sin(t * 55) * 0.8; // purr
+            if (now < s.pantUntil) bob += Math.sin(t * 17) * 2.5; // out of breath
         }
         bob -= trickHop;
         if (now < s.giggleUntil) bob += Math.sin(t * 42) * 3; // giggling
         bob += step(pose.land, 0, dt); // landing settle
-        const px = s.x + swayX + step(pose.offX, 0, dt), py = s.y + bob + step(pose.offY, 0, dt);
+        const px = s.x + swayX + step(pose.offX, 0, dt) + sf.ox;
+        const py = s.y + bob + step(pose.offY, 0, dt) + sf.oy;
         if (dt > 0) {
             const nvx = (px - prev.x) / dt, nvy = (py - prev.y) / dt;
             const k = Math.min(1, 14 * dt);
@@ -832,59 +1062,75 @@ function create(createBody) {
         let gazeX = 0, gazeY = 0;
         const gazeAt = s.idleLook || s.mouse;
         if (gazeAt && !sleeping) {
-            const wy = Math.atan2(gazeAt.x - s.x, 500);
+            const wy = Math.atan2(gazeAt.x - px, 500);
             gazeX = clamp((wy - yaw) / 0.6, -1, 1);
-            gazeY = clamp((gazeAt.y - (s.y - botPx() * 0.3)) / 400, -1, 1);
+            gazeY = clamp((gazeAt.y - (py - botPx() * 0.3)) / 400, -1, 1);
         }
 
         // draw only as often as it needs: every frame while it moves or
         // reacts, 30fps while it calmly hovers, 10fps asleep, 4fps with
         // reduced motion. The limbs integrate the real time since the last
         // draw, so their physics stay the same at any rate.
-        const busy = flying || s.hover || now < s.moodUntil || now < s.pointing || now < s.landingUntil || s.trickAt;
+        const busy = zooming || s.stunt || purring || s.hover || now < s.moodUntil || now < s.pointing || now < s.landingUntil || s.trickAt;
         const every = reduced ? 250 : sleeping ? 100 : busy ? 0 : 33;
         if (now - lastRender >= every) {
             const bodyDt = reduced ? 0.016 : Math.min(0.05, (now - (lastRender || now)) / 1000) || dt;
             lastRender = now;
             body.update({
-                dt: bodyDt, t, yaw, pitch, roll, scale,
-                flying, sleep: sleeping || dozing, speed,
+                dt: bodyDt, t, yaw, pitch, roll, scale, squash,
+                flying: zooming, sleep: sleeping || dozing, speed,
                 ax: prev.ax, ay: prev.ay, gazeX, gazeY,
-                pointing: now < s.pointing, grooming: now < s.groomUntil && !flying,
-                mood: moodNow, lit: s.lit, curious: s.hover && !flying,
+                pointing: now < s.pointing, grooming: now < s.groomUntil && !zooming,
+                mood: moodNow, lit: s.lit, curious: s.hover && !zooming,
                 landing: now < s.landingUntil, takeoff: !!(s.path && now < s.path.t0),
+                purr: purring, stunt: !!s.stunt,
             });
         }
 
         // place the canvas, the click target, the shadow
         const S = s.canvas;
-        el.style.transform = `translate3d(${(s.x - S / 2).toFixed(1)}px, ${(py - S / 2).toFixed(1)}px, 0)`;
+        el.style.transform = `translate3d(${(px - S / 2).toFixed(1)}px, ${(py - S / 2).toFixed(1)}px, 0)`;
         const hs = S * 0.34 * scale;
         hit.style.width = hit.style.height = `${hs.toFixed(0)}px`;
-        // higher above the page (closer to us) = shadow further down and softer
+        // higher above the page (closer to us) = shadow further down and softer;
+        // a stunt's hop leaves the shadow on the ground, smaller
         const lift = clamp(depth, 0, 1.2);
-        shadow.style.transform = `translate(-50%, ${(S * 0.2 + lift * S * 0.12 - bob).toFixed(1)}px) scale(${(0.7 + lift * 0.6).toFixed(3)}, ${(0.7 + lift * 0.3).toFixed(3)})`;
-        shadow.style.opacity = (0.75 - lift * 0.35).toFixed(3);
+        const hop = Math.max(0, -sf.oy);
+        const shrink = 1 / (1 + hop / 160);
+        shadow.style.transform = `translate(-50%, ${(S * 0.2 + lift * S * 0.12 - bob + hop).toFixed(1)}px) scale(${((0.7 + lift * 0.6) * shrink).toFixed(3)}, ${((0.7 + lift * 0.3) * shrink).toFixed(3)})`;
+        shadow.style.opacity = ((0.75 - lift * 0.35) * (0.5 + shrink * 0.5)).toFixed(3);
 
-        // keep the bubble beside the head, on the roomier side, inside the screen
+        // keep the bubble beside the head, on the roomier side, inside the
+        // screen. It follows smoothly and only changes side or level with
+        // some margin, so a bob or a hop never makes it jump back and forth.
         if (bubble.classList.contains("is-open")) {
             const bw = bubble.offsetWidth, bh = bubble.offsetHeight;
             const b = botPx();
-            const right = s.x < W() / 2;
+            const cx = s.x + sf.ox, cy = s.y + sf.oy; // where it is, without the bob
+            if (bub.right == null || (bub.right ? cx > W() / 2 + 140 : cx < W() / 2 - 140)) bub.right = cx < W() / 2;
             // never under the fixed header (it sits above the bubble)
             const header = document.querySelector(".header");
             const topMin = (header ? Math.max(0, header.getBoundingClientRect().bottom) : 0) + 8;
-            let bx = right ? s.x + b * 0.45 : s.x - b * 0.45 - bw;
-            let by = py - b * 0.55 - bh * 0.3;
-            // no room above the head: sit beside it at body height, or below it
-            if (by < topMin) by = py - bh * 0.5;
-            if (by < topMin) by = py + b * 0.5;
+            const aboveY = cy - b * 0.55 - bh * 0.3;
+            if (bub.level == null) bub.level = aboveY >= topMin ? 0 : cy - bh * 0.5 >= topMin ? 1 : 2;
+            else if (bub.level === 0 && aboveY < topMin - 24) bub.level = 1;
+            else if (bub.level > 0 && aboveY > topMin + 24) bub.level = 0;
+            if (bub.level === 1 && cy - bh * 0.5 < topMin - 24) bub.level = 2;
+            else if (bub.level === 2 && cy - bh * 0.5 > topMin + 24) bub.level = 1;
+            let bx = bub.right ? cx + b * 0.45 : cx - b * 0.45 - bw;
+            let by = bub.level === 0 ? aboveY : bub.level === 1 ? cy - bh * 0.5 : cy + b * 0.5;
             if (s.docked) {
                 bx = W() - bw - 12;
                 by = s.y - b * 0.7 - bh;
             }
-            bubble.style.transform = `translate3d(${clamp(bx, 8, W() - bw - 8).toFixed(1)}px, ${clamp(by, topMin, Math.max(topMin, H() - bh - 8)).toFixed(1)}px, 0)`;
-        }
+            bx = clamp(bx, 8, W() - bw - 8);
+            by = clamp(by, topMin, Math.max(topMin, H() - bh - 8));
+            if (bub.x == null) { bub.x = bx; bub.y = by; } // just opened: no slide in from elsewhere
+            const f = Math.min(1, dt * 12);
+            bub.x += (bx - bub.x) * f;
+            bub.y += (by - bub.y) * f;
+            bubble.style.transform = `translate3d(${bub.x.toFixed(1)}px, ${bub.y.toFixed(1)}px, 0)`;
+        } else bub.x = bub.y = bub.right = bub.level = null;
     }
     requestAnimationFrame(frame);
 

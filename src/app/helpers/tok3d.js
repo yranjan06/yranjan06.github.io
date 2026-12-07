@@ -446,23 +446,54 @@ export function createBody(canvas, theme) {
     // faint red hard edges, like the glowing seams on the sheet
     const solids = [];
     root.traverse((o) => { if (o.isMesh && o.material.userData && o.material.userData.solid) solids.push(o); });
+    // The silhouette is the mesh pushed out along its normals. A fixed
+    // thickness goes below one pixel when Tok is small (in flight) and then
+    // shimmers on and off as it moves, so the thickness is kept at about one
+    // screen pixel whatever the size (see hullWidth below).
+    const hulls = [];
     for (const m of solids) {
         const g = m.geometry.clone();
-        const pos = g.attributes.position, nor = g.attributes.normal;
-        const w = 0.009;
-        for (let i = 0; i < pos.count; i++) {
-            pos.setXYZ(i, pos.getX(i) + nor.getX(i) * w, pos.getY(i) + nor.getY(i) * w, pos.getZ(i) + nor.getZ(i) * w);
-        }
+        hulls.push({ pos: g.attributes.position, base: m.geometry.attributes.position, nor: g.attributes.normal });
         m.add(new Mesh(g, neon));
         m.add(new LineSegments(new EdgesGeometry(m.geometry, 35), edgeMat));
     }
+    let hullW = 0;
+    function hullWidth(w) {
+        if (hullW && Math.abs(w - hullW) / hullW < 0.12) return;
+        hullW = w;
+        for (const { pos, base, nor } of hulls) {
+            for (let i = 0; i < pos.count; i++) {
+                pos.setXYZ(i, base.getX(i) + nor.getX(i) * w, base.getY(i) + nor.getY(i) * w, base.getZ(i) + nor.getZ(i) * w);
+            }
+            pos.needsUpdate = true;
+        }
+    }
+    // world units per screen pixel at the body: the camera sees about 6.2
+    // units top to bottom at that distance
+    const VIEW_H = 2 * camera.position.length() * Math.tan((camera.fov * Math.PI) / 360);
 
-    // hand-drawn feel: every line and silhouette "boils" a little, redrawn
-    // about nine times a second like frames of a hand-drawn animation (the
-    // motion itself stays smooth)
+    // Fixed draw order for the see-through parts. Sorted by distance alone,
+    // the wings and outlines swap order as Tok turns, and the lines blink.
+    root.traverse((o) => {
+        if (o.material === ghostMat) o.renderOrder = 1;
+        else if (o.isLineSegments || o.material === neon) o.renderOrder = 2;
+        else if (o.material === wingMat) o.renderOrder = 3;
+        else if (o.isSprite || o.material === faceMat) o.renderOrder = 4;
+    });
+    // the membrane sits a hair behind its own outline, so it never dims it
+    wingMat.polygonOffset = true;
+    wingMat.polygonOffsetFactor = 1;
+    wingMat.polygonOffsetUnits = 1;
+
+    // hand-drawn feel: the lines "boil" a little while Tok sits still, redrawn
+    // about seven times a second like frames of a hand-drawn animation. The
+    // silhouette doesn't boil (it would thin out and flicker), and nothing
+    // boils in flight.
     const sketch = [];
-    root.traverse((o) => { if (o.isLineSegments || (o.isMesh && o.material === neon)) sketch.push(o); });
-    let boilAt = 0;
+    root.traverse((o) => { if (o.isLineSegments) sketch.push(o); });
+    let boilAt = 0, boiling = false;
+    // smoothed wing beat: one running phase, so a change of speed never jumps
+    const beat = { ph: 0, amp: 0.4, bias: 0.18, sweep: 0.07, twist: 0.35 };
 
     // ---------- state ----------
     const faces = {};
@@ -490,12 +521,17 @@ export function createBody(canvas, theme) {
 
     // f: { dt, t, yaw, pitch, roll, scale, flying, sleep, speed (0..1),
     //      ax, ay (accel, px/s^2), gazeX, gazeY (-1..1), pointing, grooming,
-    //      curious, lit (0..1), landing, takeoff, mood }
+    //      curious, lit (0..1), landing, takeoff, mood,
+    //      squash (-0.3..0.35, + is squashed), purr, stunt }
     function update(f) {
         const { dt, t } = f;
         setMood(f.mood);
         root.rotation.set(f.pitch, f.yaw, f.roll);
-        root.scale.setScalar(f.scale);
+        // squash and stretch along its own up axis (stunts, landings);
+        // the volume stays about the same
+        const q = clamp(f.squash || 0, -0.3, 0.35);
+        root.scale.set(f.scale * (1 + q * 0.5), f.scale * (1 - q), f.scale * (1 + q * 0.5));
+        hullWidth(clamp((1.15 * VIEW_H) / (renderer.domElement.height * f.scale), 0.006, 0.03));
 
         // hover lights the neon up
         const lit = clamp(f.lit || 0, 0, 1);
@@ -541,14 +577,17 @@ export function createBody(canvas, theme) {
             step(a.jz, a.side * -0.2 - ax * 0.7, dt);
             a.base.rotation.set(a.sx.x, 0, a.sz.x);
             a.joint.rotation.set(a.jx.x, 0, a.jz.x);
-            a.lg.material.opacity = f.sleep ? 0.15 : Math.sin(t * 2.6 + a.side * 1.5) > 0.2 ? 0.9 : 0.35;
+            // a soft pulse, not an on/off blink
+            const pulse = 0.5 + 0.5 * Math.sin(t * 2.6 + a.side * 1.5);
+            a.lg.material.opacity = f.sleep ? 0.15 : 0.35 + 0.55 * pulse * pulse;
         }
 
         // thruster: the belly spike burns in flight and idles while hovering
         const fly = f.flying || f.takeoff;
         const thrust = fly ? 0.7 + f.speed : air ? 0.22 : 0;
         flame.visible = flameGlow.visible = thrust > 0.01;
-        flame.scale.set(1, 1, (0.5 + Math.random() * 0.5) * thrust);
+        // flickers like a flame, but smoothly (two waves, not a new random size every frame)
+        flame.scale.set(1, 1, (0.78 + 0.22 * Math.sin(t * 31) * Math.sin(t * 17 + 1)) * thrust);
         flameGlow.material.opacity = Math.min(1, thrust);
 
         // legs: their own cycles and springs; front right points when
@@ -594,24 +633,34 @@ export function createBody(canvas, theme) {
         // wings: front and hind pairs alternate like a dragonfly. Hovering:
         // a visible stroke with feathering; flying: a fast blur; asleep:
         // folded back along the body; surprised: flared up.
+        // The beat runs on one phase that only ever advances, and its size
+        // eases between styles, so going from hover to flight (or any mood
+        // change) never makes the wings jump.
+        let rate, amp, bias, swAmp, twAmp;
+        if (f.sleep) { rate = 0; amp = 0; bias = -0.05; swAmp = 0; twAmp = 0; }
+        else if (f.takeoff) { rate = 40; amp = 0.8; bias = 0.3; swAmp = 0; twAmp = 0.5; } // big strokes to lift off
+        else if (f.flying) { rate = 44; amp = 0.6; bias = 0.12; swAmp = 0.08; twAmp = 0.45; }
+        else {
+            rate = mood === "angry" || mood === "excited" ? 34 : f.purr ? 9 : 20;
+            amp = f.purr ? 0.2 : 0.4; bias = 0.18; swAmp = 0.07; twAmp = 0.35;
+            if (mood === "surprised") bias += 0.45;
+            if (mood === "sad") bias -= 0.15;
+        }
+        beat.ph += rate * dt;
+        const ease = Math.min(1, dt * 7);
+        beat.amp += (amp - beat.amp) * ease;
+        beat.bias += (bias - beat.bias) * ease;
+        beat.sweep += (swAmp - beat.sweep) * ease;
+        beat.twist += (twAmp - beat.twist) * ease;
+        beat.fold = (beat.fold || 0) + ((f.sleep ? 1 : 0) - (beat.fold || 0)) * Math.min(1, dt * 4);
         for (const w of wings) {
-            let flap, sweep, twist;
-            const alt = w.j * Math.PI;
-            if (f.sleep) {
-                flap = -0.05; sweep = 1.3 + w.j * 0.12; twist = 0;
-            } else if (f.takeoff) {
-                const ph = t * 40 + alt;
-                flap = Math.sin(ph) * 0.8 + 0.3; sweep = w.sweep0; twist = Math.cos(ph) * 0.5; // big strokes to lift off
-            } else if (f.flying) {
-                const ph = t * 55 + alt + Math.random() * 1.2;
-                flap = Math.sin(ph) * 0.6 + 0.12; sweep = w.sweep0 + Math.cos(ph) * 0.08; twist = Math.cos(ph) * 0.45;
-            } else {
-                const rate = mood === "angry" || mood === "excited" ? 34 : 20;
-                const ph = t * rate + alt;
-                flap = Math.sin(ph) * 0.4 + 0.18; sweep = w.sweep0 + Math.cos(ph) * 0.07; twist = Math.cos(ph) * 0.35;
-                if (mood === "surprised") flap += 0.45;
-                if (mood === "sad") flap -= 0.15;
-            }
+            const ph = beat.ph + w.j * Math.PI;
+            let flap = Math.sin(ph) * beat.amp + beat.bias;
+            let sweep = w.sweep0 + Math.cos(ph) * beat.sweep;
+            let twist = Math.cos(ph) * beat.twist;
+            // asleep: folded back along the body
+            sweep += (1.3 + w.j * 0.12 - sweep) * beat.fold;
+            twist *= 1 - beat.fold;
             w.ghost.flap.rotation.z = w.last.flap;
             w.ghost.sweep.rotation.y = w.last.sweep;
             w.ghost.twist.rotation.x = w.last.twist;
@@ -648,10 +697,16 @@ export function createBody(canvas, theme) {
         anger.visible = mood === "angry";
         if (anger.visible) anger.scale.setScalar(0.2 * (1 + Math.sin(t * 12) * 0.15));
 
-        if (now > boilAt) {
-            boilAt = now + 110;
-            const j = 0.006;
+        // boil only while it sits still; in flight the lines stay put
+        const still = !f.flying && !f.takeoff && !f.stunt;
+        if (still && now > boilAt) {
+            boilAt = now + 140;
+            boiling = true;
+            const j = 0.0045 / f.scale; // about a third of a pixel, whatever the size
             for (const o of sketch) o.position.set(rand(-j, j), rand(-j, j), rand(-j, j));
+        } else if (!still && boiling) {
+            boiling = false;
+            for (const o of sketch) o.position.set(0, 0, 0);
         }
 
         renderer.render(scene, camera);
