@@ -1,7 +1,9 @@
 // Tok's fallback body for browsers without WebGL (graphics acceleration off,
 // blocked GPUs). Same line-art look and the same interface as tok3d.js, drawn
-// flat on a 2D canvas: turning is faked by squeezing the body and sliding the
-// face, so all the guide logic, moods and stunts in tok.js still work.
+// flat on a 2D canvas: wings, curved needle antennae, gyro rings, the abdomen
+// pod and six mechanical legs with needle thrusters. Turning is faked by
+// squeezing the body and sliding the face, so all the guide logic, moods and
+// stunts in tok.js still work.
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -20,9 +22,10 @@ export function createBody(canvas, theme) {
 
     const legs = [];
     for (const side of [-1, 1]) for (let i = 0; i < 3; i++) legs.push({ side, i, sw: spring(70, 7), kn: spring(80, 8), phase: rand(0, 6) });
-    const ants = [-1, 1].map((side) => ({ side, a: spring(60, 6) }));
+    const ants = [-1, 1].map((side) => ({ side, a: spring(60, 6), pingAt: performance.now() + rand(300, 1800) }));
     const beat = { ph: 0, amp: 0.4, bias: 0.18 };
     let blinkAt = performance.now() + rand(2500, 5000);
+    let gyroPh = 0; // the rings around the core
 
     function resize(px, ratio) {
         size = px;
@@ -80,6 +83,7 @@ export function createBody(canvas, theme) {
         const q = clamp(f.squash || 0, -0.3, 0.35);
         const cy = Math.cos(f.yaw), sy = Math.sin(f.yaw);
         const turn = 0.45 + 0.55 * Math.abs(cy); // how wide it looks from here
+        const side = Math.abs(sy); // how side-on it is
         const back = cy < -0.15; // facing away: no face
         const line = Math.max(1, dpr * 1.1);
         const ink = f.lit > 0.3 ? WHITE : LINE;
@@ -116,43 +120,93 @@ export function createBody(canvas, theme) {
                 g.globalAlpha = 1;
                 shape(null, ink, line);
                 // panel line along the blade
+                const px0 = rx - nx * wid * 0.5, py0 = ry - ny * wid * 0.5;
                 g.beginPath();
-                g.moveTo(rx - nx * wid * 0.5, ry - ny * wid * 0.5);
+                g.moveTo(px0, py0);
                 g.lineTo(tx, ty);
                 g.globalAlpha = 0.4;
                 shape(null, ink, line * 0.8);
                 g.globalAlpha = 1;
+                // power pulse: a red dash running root to tip along it in flight
+                if (air && (f.flying || f.takeoff)) {
+                    const u = (t * 1.5 + j * 0.5 + (side > 0 ? 0.25 : 0)) % 1, u2 = Math.min(1, u + 0.14);
+                    g.beginPath();
+                    g.moveTo(px0 + (tx - px0) * u, py0 + (ty - py0) * u);
+                    g.lineTo(px0 + (tx - px0) * u2, py0 + (ty - py0) * u2);
+                    g.globalAlpha = Math.sin(Math.PI * u) * 0.95;
+                    shape(null, RED, line * 1.4);
+                    g.globalAlpha = 1;
+                }
             }
         }
 
-        // legs: three a side, springy, tucked when asleep, quick in flight
+        // legs: six long mechanical legs, hanging out and down; collar bands,
+        // a coil at each knee, needle tips; swept back in flight
         const freq = f.flying ? 10 : 2.2;
         const ax = clamp(f.ax / 3000, -1.5, 1.5), ay = clamp(f.ay / 3000, -1.5, 1.5);
+        const fly = f.flying || f.takeoff;
+        const tick = (x, y, nx, ny, w) => { g.beginPath(); g.moveTo(x + nx * w, y + ny * w); g.lineTo(x - nx * w, y - ny * w); shape(null, ink, line); };
         for (const l of legs) {
             const c = Math.sin(t * freq + l.phase);
-            const sw = step(l.sw, air ? c * 0.12 + ax * 0.2 * l.side : -0.3, dt);
-            const kn = step(l.kn, air ? 0.5 + c * 0.1 - ay * 0.2 : 1.2, dt);
-            const hx = l.side * (0.14 + l.i * 0.05) * U * turn, hy = (0.22 + l.i * 0.06) * U;
-            const a1 = l.side > 0 ? 0.35 + sw + l.i * 0.25 : Math.PI - 0.35 - sw - l.i * 0.25;
-            const kx = hx + Math.cos(a1) * 0.38 * U * turn, ky = hy + Math.sin(a1) * 0.38 * U * 0.6;
-            const a2 = Math.PI / 2 - l.side * (0.5 - kn);
-            const fx = kx + Math.cos(a2) * 0.42 * U * turn, fy = ky + Math.sin(a2) * 0.42 * U;
+            const sw = step(l.sw, !air ? -0.6 : fly ? 0.9 + f.speed * 0.3 : 0.25 + c * 0.06 - ay * 0.15, dt);
+            const kn = step(l.kn, !air ? 1.5 : fly ? 0.35 : 0.9 + c * 0.08 + ax * 0.1 * l.side, dt);
+            const hx = l.side * (0.17 + l.i * 0.03) * U * turn, hy = (0.18 + l.i * 0.05) * U;
+            // thigh: out to the side and a bit down (back legs lower); swept up and back in flight
+            const a1 = l.side > 0 ? sw + l.i * 0.22 : Math.PI - sw - l.i * 0.22;
+            const kx = hx + Math.cos(a1) * 0.44 * U * turn, ky = hy + Math.sin(a1) * 0.44 * U * 0.7;
+            // shin: bends down from the knee
+            const a2 = l.side > 0 ? a1 + kn : a1 - kn;
+            const fx = kx + Math.cos(a2) * 0.46 * U * turn, fy = ky + Math.sin(a2) * 0.46 * U;
+            const ux = Math.cos(a2), uy = Math.sin(a2);
             g.beginPath();
             g.moveTo(hx, hy);
             g.lineTo(kx, ky);
             g.lineTo(fx, fy);
-            shape(null, ink, line);
+            shape(null, ink, line * 1.2);
+            // needle tip, with a thruster: red ring at the base, a jet out of the point
+            const nx2 = fx + ux * 0.24 * U * turn, ny2 = fy + uy * 0.24 * U;
+            g.beginPath();
+            g.moveTo(fx, fy);
+            g.lineTo(nx2, ny2);
+            shape(null, ink, line * 0.7);
+            circle(fx, fy, 0.026 * U);
+            shape(null, RED, line);
+            const jetP = fly ? 0.7 + f.speed : air ? 0.22 : 0;
+            if (jetP > 0.01) {
+                const fl = (0.7 + 0.3 * Math.sin(t * 29 + l.phase)) * jetP * 0.3 * U;
+                g.beginPath();
+                g.moveTo(nx2 - uy * 0.025 * U, ny2 + ux * 0.025 * U);
+                g.lineTo(nx2 + ux * fl, ny2 + uy * fl);
+                g.lineTo(nx2 + uy * 0.025 * U, ny2 - ux * 0.025 * U);
+                shape(null, RED, line);
+            }
+            // collar bands, and a little coil spring at the knee
+            const t1x = Math.cos(a1), t1y = Math.sin(a1);
+            tick(hx + t1x * 0.08 * U, hy + t1y * 0.06 * U, -t1y, t1x, 0.04 * U);
+            for (let k = 0; k < 4; k++) tick(hx + (kx - hx) * (0.7 + k * 0.07), hy + (ky - hy) * (0.7 + k * 0.07), -t1y, t1x, 0.035 * U);
+            tick(kx + ux * 0.07 * U, ky + uy * 0.07 * U, -uy, ux, 0.032 * U);
+            circle(kx, ky, 0.04 * U);
+            shape(PAPER, ink, line);
         }
 
-        // thruster flame under the belly
-        const thrust = f.flying || f.takeoff ? 0.7 + f.speed : air ? 0.2 : 0;
-        if (thrust > 0.01) {
-            const fl = (0.78 + 0.22 * Math.sin(t * 31) * Math.sin(t * 17 + 1)) * thrust * 0.55 * U;
-            g.beginPath();
-            g.moveTo(-0.07 * U, 0.42 * U);
-            g.lineTo(0, 0.42 * U + fl);
-            g.lineTo(0.07 * U, 0.42 * U);
-            shape(null, RED, line);
+        // abdomen: a ribbed pod behind the thorax; side-on it sticks out the back
+        {
+            const ax0 = -sy * 0.62 * U, ay0 = 0.02 * U - turn * 0.1 * U;
+            const rw = (0.21 * turn + 0.32 * side) * U, rh = 0.18 * U;
+            g.save();
+            g.translate(ax0, ay0);
+            g.rotate(-sy * 0.25);
+            circle(0, 0, rw, rh);
+            shape(PAPER, ink, line);
+            g.globalAlpha = 0.45;
+            for (const k of [-0.55, -0.18, 0.18, 0.55]) {
+                const x = k * rw, hh = rh * Math.sqrt(1 - k * k);
+                g.beginPath();
+                g.ellipse(x, 0, Math.max(1, rw * 0.06 * side + 1), hh, 0, 0, Math.PI * 2);
+                shape(null, ink, line * 0.8);
+            }
+            g.globalAlpha = 1;
+            g.restore();
         }
 
         // thorax and the red core ring
@@ -161,19 +215,56 @@ export function createBody(canvas, theme) {
         if (!back) {
             circle(sy * 0.12 * U, 0.15 * U, [0.08 * U * turn, 0.08 * U]);
             shape(null, RED, line * 1.4);
+            // gyro: two thin rings tumbling around the core, fast in flight
+            gyroPh += (f.sleep ? 0.4 : f.flying || f.takeoff ? 9 + f.speed * 9 : mood === "excited" ? 8 : 1.8) * dt;
+            for (const [r, k, tilt] of [[0.125, 1, 0.5], [0.155, 1.3, -0.8]]) {
+                g.beginPath();
+                g.ellipse(sy * 0.12 * U, 0.15 * U, Math.max(0.5, Math.abs(Math.cos(gyroPh * k)) * r * U * turn), r * U, tilt, 0, Math.PI * 2);
+                shape(null, ink, line * 0.8);
+            }
         }
 
-        // antennae with red tips, pulled by acceleration
+        // antennae: long, with sharp bright red tips that send out a signal pulse
         for (const a of ants) {
             const sway = step(a.a, air ? -ax * 0.4 + Math.sin(t * 1.7 + a.side) * 0.08 + (mood === "angry" ? 0.5 * a.side : 0) : 0.6 * a.side, dt);
             const bx = a.side * 0.16 * U * turn, by = -0.88 * U;
-            const tx = bx + (a.side * 0.22 + sway * 0.4) * U * turn, ty = by - (mood === "sad" || !air ? 0.25 : 0.45) * U;
+            const len = mood === "sad" || !air ? 0.5 : 0.86;
+            // one smooth curve from the base to the point: the first half is the
+            // shaft, the rest is the red needle, tapering along the same curve
+            const tx = bx + (a.side * 0.3 + sway * 0.5) * U * turn, ty = by - len * U;
+            const cx = bx + (a.side * 0.04 + sway * 0.1) * U * turn, cy = by - len * 0.6 * U;
+            const at = (u) => [(1 - u) * (1 - u) * bx + 2 * u * (1 - u) * cx + u * u * tx, (1 - u) * (1 - u) * by + 2 * u * (1 - u) * cy + u * u * ty];
             g.beginPath();
-            g.moveTo(bx, by);
-            g.quadraticCurveTo(bx + a.side * 0.05 * U, by - 0.25 * U, tx, ty);
+            for (let k = 0; k <= 10; k++) {
+                const [x, y] = at((k / 10) * 0.5);
+                if (k) g.lineTo(x, y); else g.moveTo(x, y);
+            }
             shape(null, ink, line);
-            circle(tx, ty, 0.045 * U);
+            const w = 0.014 * U;
+            const left = [], right = [];
+            for (let k = 0; k <= 12; k++) {
+                const u = 0.5 + (k / 12) * 0.5;
+                const [x, y] = at(u), [x2, y2] = at(Math.min(1, u + 0.01));
+                const dl = Math.hypot(x2 - x, y2 - y) || 1, nx = -(y2 - y) / dl, ny = (x2 - x) / dl, ww = w * (1 - (u - 0.5) / 0.5);
+                left.push([x + nx * ww, y + ny * ww]);
+                right.push([x - nx * ww, y - ny * ww]);
+            }
+            g.beginPath();
+            [...left, ...right.reverse()].forEach(([x, y], k) => (k ? g.lineTo(x, y) : g.moveTo(x, y)));
+            g.closePath();
             shape(RED, null);
+            // the bright point, and a ring pulsing out of it now and then
+            const glow = air ? 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(t * 2.6 + a.side * 1.5)) : 0.2;
+            g.globalAlpha = glow;
+            circle(tx, ty, 0.03 * U);
+            shape(RED, null);
+            const age = (performance.now() - a.pingAt) / 900;
+            if (air && age >= 0 && age < 1) {
+                g.globalAlpha = (1 - age) * 0.85;
+                circle(tx, ty, (0.03 + age * 0.2) * U);
+                shape(null, RED, line);
+            } else if (age >= 1) a.pingAt = performance.now() + (mood === "thinking" || mood === "excited" ? rand(150, 500) : rand(900, 2200));
+            g.globalAlpha = 1;
         }
 
         // helmet and the LED screen

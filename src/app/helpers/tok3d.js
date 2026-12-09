@@ -4,24 +4,33 @@
 //
 // Look: drawn like the site's isometric line diagrams: background-coloured
 // fills, thin gray outlines that "boil" a little like hand-drawn animation,
-// and red only for the focal LED face grid and small accents. A round helmet with an LED
+// and red only for the LED face and small accents. A round helmet with an LED
 // face screen (pixel expressions: happy, excited, in_love, thinking, sleepy,
 // angry, confused, sad, plus neutral, surprised, dizzy), headphone pods with
-// red rings, antennae with red spike tips, two pairs of long angular
-// ornithopter wings with panel lines, six legs ending in red claw spikes, a
-// and a thruster spike under the body that burns in flight.
+// rings, two curved antennae ending in red needles that glow and send out a
+// signal pulse, a red core with two gyro rings orbiting it, two pairs of long
+// ornithopter wings with panel lines and red power pulses in flight, a ribbed
+// abdomen pod on a spring, six long mechanical legs (collar bands, coil
+// springs at the knees, cables over the joints, needle tips with thrusters in
+// them) that trail back in flight like a dragonfly's, and a thruster under
+// the body. The jets keep it hovering.
 //
 // Motion: tok.js drives the root (yaw, pitch, roll, depth scale) with
 // springs. Here every limb has its own procedural cycle plus its own damped
 // spring reacting to the body's acceleration, so nothing is ever rigid.
+//
+// Cost: static parts are merged per material before the outline pass (about
+// 200 draw calls instead of 330), the silhouette is rebuilt only when the
+// size settles, and tok.js draws only as often as something moves.
 import {
     WebGLRenderer, Scene, PerspectiveCamera, Group, Mesh,
     SphereGeometry, CylinderGeometry, TorusGeometry, ConeGeometry, CircleGeometry, PlaneGeometry,
-    ShapeGeometry, Shape, EdgesGeometry, LineSegments, LineBasicMaterial,
+    ShapeGeometry, Shape, EdgesGeometry, LineSegments, Line, LineBasicMaterial,
     MeshBasicMaterial, SpriteMaterial, Sprite, BufferGeometry, Float32BufferAttribute,
     CanvasTexture, AdditiveBlending, DoubleSide, BackSide, SRGBColorSpace, Vector3, Color,
     NearestFilter,
 } from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -63,7 +72,6 @@ const EYES = {
     sad: [".....", ".##..", ".##..", ".....", "....."],
     dizzy: ["#...#", ".#.#.", "..#..", ".#.#.", "#...#"],
 };
-const RED_EYES = new Set(["angry", "in_love", "thinking"]);
 // moods tok.js uses that map onto the sheet's names
 const ALIAS = { sleep: "sleepy", "": "neutral" };
 
@@ -107,9 +115,6 @@ function rodY(len, r0, r1, mat) {
     g.translate(0, len / 2, 0);
     return new Mesh(g, mat);
 }
-const Z = new Vector3(0, 0, 1);
-const face = (obj, dir) => obj.quaternion.setFromUnitVectors(Z, dir.clone().normalize());
-const ball = (r, mat, seg = 24) => new Mesh(new SphereGeometry(r, seg, Math.round(seg * 0.75)), mat);
 function spike(len, r, mat) {
     // a cone pointing along +x from the local origin
     const g = new ConeGeometry(r, len, 10);
@@ -117,6 +122,21 @@ function spike(len, r, mat) {
     g.translate(len / 2, 0, 0);
     return new Mesh(g, mat);
 }
+// a coil spring along +x, from a to b, as a single drawn line
+function coil(a, b, r, turns, mat) {
+    const pts = [];
+    const n = turns * 16;
+    for (let i = 0; i <= n; i++) {
+        const ang = (i / n) * turns * Math.PI * 2;
+        pts.push(a + ((b - a) * i) / n, Math.cos(ang) * r, Math.sin(ang) * r);
+    }
+    const g = new BufferGeometry();
+    g.setAttribute("position", new Float32BufferAttribute(pts, 3));
+    return new Line(g, mat);
+}
+const Z = new Vector3(0, 0, 1);
+const face = (obj, dir) => obj.quaternion.setFromUnitVectors(Z, dir.clone().normalize());
+const ball = (r, mat, seg = 24) => new Mesh(new SphereGeometry(r, seg, Math.round(seg * 0.75)), mat);
 
 const spring = (k, c, x = 0) => ({ x, v: 0, k, c });
 function step(sp, target, dt) {
@@ -152,8 +172,10 @@ export function createBody(canvas, theme) {
         m.userData.solid = true;
         return m;
     };
+    // one fill for all the armour (two near-identical shades used to differ by
+    // 0.6%, which nobody can see), so more parts can merge into one draw
     const black = armour(0.006);
-    const plate = armour(0.0);
+    const plate = black;
     const screenMat = new MeshBasicMaterial({ color: PAPER });
     const red = new MeshBasicMaterial({ color: RED, toneMapped: false });
     const ink = new MeshBasicMaterial({ color: LINE }); // small solid details drawn in line colour
@@ -190,12 +212,55 @@ export function createBody(canvas, theme) {
     const core = ball(0.045, red, 14);
     core.position.set(0, 0.02, 0.32);
     body.add(core);
+    // gyro: two thin rings orbiting the core, slow while hovering, spinning
+    // fast in flight and when excited, a visible "engine"
+    const gyro = [0, 1].map((k) => {
+        const holder = new Group();
+        holder.position.set(0, 0.02, 0.33);
+        holder.rotation.set(k ? 0.9 : -0.4, k ? -0.5 : 0.6, 0);
+        body.add(holder);
+        const ring = new Mesh(new TorusGeometry(k ? 0.155 : 0.125, 0.006, 6, 48), ink);
+        holder.add(ring);
+        return ring;
+    });
     const coreGlow = glow(0.45);
     coreGlow.position.set(0, 0.02, 0.36);
     body.add(coreGlow);
-    const backRing = new Mesh(new TorusGeometry(0.08, 0.014, 10, 32), ink);
-    backRing.position.set(0, 0.12, -0.32);
-    body.add(backRing);
+    // bolt rings around the core
+    for (const [bx, by] of [[-0.12, 0.1], [0.12, 0.1], [-0.12, -0.08], [0.12, -0.08]]) {
+        const bolt = new Mesh(new TorusGeometry(0.02, 0.006, 6, 16), ink);
+        bolt.position.set(bx, by + 0.02, 0.285);
+        body.add(bolt);
+    }
+    const wireMat = new LineBasicMaterial({ color: LINE, transparent: true, opacity: 0.9 });
+    // abdomen: a ribbed pod behind the thorax, tail tipped up, on a short spring
+    const abdomen = new Group();
+    abdomen.position.set(0, 0.08, -0.7);
+    abdomen.rotation.x = -0.28;
+    body.add(abdomen);
+    const AB = { x: 0.21, y: 0.18, z: 0.32 };
+    const pod = ball(1, black, 32);
+    pod.scale.set(AB.x, AB.y, AB.z);
+    abdomen.add(pod);
+    for (const zz of [-0.2, -0.08, 0.04, 0.16]) {
+        const k = Math.sqrt(1 - (zz / AB.z) ** 2) * 1.015;
+        const ring = [];
+        for (let i = 0; i <= 40; i++) {
+            const a = (i / 40) * Math.PI * 2;
+            ring.push(Math.cos(a) * AB.x * k, Math.sin(a) * AB.y * k, zz);
+        }
+        const rg = new BufferGeometry();
+        rg.setAttribute("position", new Float32BufferAttribute(ring, 3));
+        abdomen.add(new Line(rg, panelLine));
+    }
+    const stinger = spike(0.14, 0.03, plate); // a small tip at the back
+    stinger.rotation.y = Math.PI / 2;
+    stinger.position.z = -AB.z + 0.01;
+    abdomen.add(stinger);
+    const link = coil(0, 0.1, 0.05, 4, wireMat); // the spring joining it to the thorax
+    link.rotation.y = Math.PI / 2;
+    link.position.set(0, 0.04, -0.33);
+    body.add(link);
 
     // neck
     const neck = rodY(0.16, 0.1, 0.12, plate);
@@ -271,28 +336,72 @@ export function createBody(canvas, theme) {
         head.add(g);
     }
 
-    // antennae: two angled rods with red spike tips, each on springs
+    // antennae: long thin rods with needle-sharp tips in a brighter red. The
+    // tips glow, and every second or two a small red ring pulses out from
+    // each one, like a signal: they look like they're working.
+    const tipMat = new MeshBasicMaterial({ color: RED.clone().lerp(WHITE, 0.18), toneMapped: false });
+    const ringTex = canvasTex(64, 64, (g, w) => {
+        g.strokeStyle = redRGBA;
+        g.lineWidth = 3;
+        g.beginPath();
+        g.arc(w / 2, w / 2, w / 2 - 3, 0, Math.PI * 2);
+        g.stroke();
+    });
+    const ANT_N = 6, ANT_SEG = 0.46 / ANT_N;
     const antennae = [-1, 1].map((side) => {
         const base = new Group();
         base.position.set(side * 0.2, 0.84, 0.02);
         head.add(base);
-        base.add(rodY(0.34, 0.026, 0.018, plate));
+        // the shaft: a chain of short tapering segments that each bend a
+        // little, so the whole antenna is one smooth curve into the needle
+        const segs = [];
+        let parent = base;
+        for (let k = 0; k < ANT_N; k++) {
+            const sg = new Group();
+            if (k) sg.position.y = ANT_SEG;
+            parent.add(sg);
+            const r0 = 0.024 - (0.011 * k) / ANT_N, r1 = 0.024 - (0.011 * (k + 1)) / ANT_N;
+            sg.add(rodY(ANT_SEG + 0.004, r0, r1, plate));
+            segs.push(sg);
+            parent = sg;
+        }
         const joint = new Group();
-        joint.position.y = 0.34;
-        base.add(joint);
-        joint.add(new Mesh(new ConeGeometry(0.026, 0.26, 10).translate(0, 0.13, 0), red));
-        const lg = glow(0.3);
-        lg.position.y = 0.2;
+        joint.position.y = ANT_SEG;
+        parent.add(joint);
+        // a long, thin needle: wide enough at the base to read, sharp at the end
+        joint.add(new Mesh(new ConeGeometry(0.0135, 0.58, 12).translate(0, 0.29, 0), tipMat)); // same width as the shaft's end
+        const point = ball(0.009, tipMat, 8); // the bright point at the very tip
+        point.position.y = 0.58;
+        joint.add(point);
+        const lg = glow(0.4);
+        lg.position.y = 0.52;
         joint.add(lg);
-        return { base, joint, lg, side, sx: spring(60, 5), sz: spring(55, 4.5), jx: spring(90, 5), jz: spring(80, 5) };
+        const ping = new Sprite(new SpriteMaterial({ map: ringTex, transparent: true, depthWrite: false, blending: AdditiveBlending, toneMapped: false }));
+        ping.position.y = 0.58;
+        ping.visible = false;
+        joint.add(ping);
+        return {
+            base, segs, joint, lg, ping, side, pingAt: performance.now() + rand(300, 1800),
+            sx: spring(60, 5), sz: spring(55, 4.5), jx: spring(90, 5), jz: spring(80, 5),
+        };
     });
 
-    // ---------- legs: six, ending in red claw spikes ----------
+    // ---------- legs: six long mechanical legs ----------
+    // From a steampunk mechanical spider, kept minimal: thin rods with collar
+    // bands at the joints, a coil spring at every knee, a cable arching over
+    // the knee (it flexes as the leg bends), and needle tips. In flight they
+    // trail back like a dragonfly's, so it reads as a flying insect.
+    const FEMUR = 0.44, TIBIA = 0.46;
     const LEG = [
         { z: 0.14, yaw: -0.55, phase: 0 },
         { z: -0.02, yaw: 0.05, phase: Math.PI },
         { z: -0.18, yaw: 0.6, phase: 0 },
     ];
+    const collar = (x, r, len = 0.04) => {
+        const m = new Mesh(new CylinderGeometry(r, r, len, 12).rotateZ(Math.PI / 2), plate);
+        m.position.x = x;
+        return m;
+    };
     const legs = [];
     for (const side of [-1, 1]) {
         const mirror = new Group();
@@ -306,22 +415,56 @@ export function createBody(canvas, theme) {
             hip.add(ball(0.05, plate, 12));
             const lift = new Group();
             hip.add(lift);
-            lift.add(rodX(0.36, 0.05, 0.04, black));
+            lift.add(rodX(FEMUR, 0.03, 0.025, black));
+            lift.add(collar(0.07, 0.04), collar(FEMUR - 0.15, 0.036));
+            lift.add(coil(FEMUR - 0.13, FEMUR - 0.04, 0.038, 5, wireMat)); // knee spring
             const knee = new Group();
-            knee.position.x = 0.36;
+            knee.position.x = FEMUR;
             lift.add(knee);
-            knee.add(ball(0.055, plate, 12));
-            knee.add(rodX(0.34, 0.038, 0.03, black));
-            const claw = spike(0.3, 0.032, black);
-            claw.position.x = 0.32;
-            knee.add(claw);
+            knee.add(ball(0.045, plate, 12));
+            knee.add(rodX(TIBIA, 0.024, 0.018, black));
+            knee.add(collar(0.06, 0.032), collar(0.2, 0.03, 0.12)); // a sleeve, like a piston
+            const tip = spike(0.26, 0.016, plate);
+            tip.position.x = TIBIA - 0.02;
+            knee.add(tip);
+            // a thruster in the needle: red ring at its base, a jet out of the point
+            const ringN = new Mesh(new TorusGeometry(0.026, 0.007, 6, 18).rotateY(Math.PI / 2), red);
+            ringN.position.x = TIBIA - 0.02;
+            knee.add(ringN);
+            const jet = new Mesh(new ConeGeometry(0.03, 0.3, 8, 1, true).rotateZ(-Math.PI / 2).translate(0.15, 0, 0), flameMat);
+            jet.position.x = TIBIA + 0.22;
+            knee.add(jet);
+            const jetGlow = glow(0.22);
+            jetGlow.position.x = TIBIA + 0.26;
+            knee.add(jetGlow);
+            // the cable over the knee: redrawn each frame as the leg bends
+            const cg = new BufferGeometry();
+            cg.setAttribute("position", new Float32BufferAttribute(new Float32Array(15 * 3), 3));
+            const cable = new Line(cg, wireMat);
+            hip.add(cable);
             legs.push({
-                side, i, hip, lift, knee, yaw0: cfg.yaw,
+                side, i, hip, lift, knee, cable, jet, jetGlow, yaw0: cfg.yaw,
                 phase: cfg.phase + (side > 0 ? Math.PI : 0) + rand(-0.3, 0.3),
                 sw: spring(rand(55, 80), rand(6, 8)), li: spring(rand(55, 80), rand(6, 8)), kn: spring(rand(70, 100), rand(7, 9)),
                 twitch: 0,
             });
         });
+    }
+    // the cable runs from the thigh, bows out over the knee, to the shin
+    const rot = (x, y, a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
+    function drawCable(l) {
+        const li = l.lift.rotation.z, kn = l.knee.rotation.z;
+        const [ax0, ay0] = rot(0.18, 0.04, li);
+        const [cx0, cy0] = rot(FEMUR + 0.06, 0.2, li + kn * 0.5); // bowed out above the knee
+        const [bx1, by1] = rot(0.2, 0.03, kn);
+        const [bx0, by0] = rot(FEMUR + bx1, by1, li);
+        const pos = l.cable.geometry.attributes.position;
+        for (let i = 0; i < 15; i++) {
+            const u = i / 14, a = (1 - u) * (1 - u), b = 2 * u * (1 - u), c = u * u;
+            pos.setXYZ(i, a * ax0 + b * cx0 + c * bx0, a * ay0 + b * cy0 + c * by0, 0);
+        }
+        pos.needsUpdate = true;
+        l.cable.geometry.computeBoundingSphere();
     }
 
     // ---------- wings: two pairs of long angular ornithopter blades ----------
@@ -362,15 +505,25 @@ export function createBody(canvas, theme) {
                 twist.scale.setScalar(size);
                 sweep.add(twist);
                 twist.add(new Mesh(wingGeo, ghost ? ghostMat : wingMat));
+                let pulse = null;
                 if (!ghost) {
                     twist.add(new LineSegments(wingEdgeGeo, wingLine));
                     twist.add(new LineSegments(panelGeo, panelLine));
+                    // power pulse: a short red dash that runs root to tip along the long panel line in flight
+                    const pg = new BufferGeometry();
+                    pg.setAttribute("position", new Float32BufferAttribute(new Float32Array(6), 3));
+                    pulse = new LineSegments(pg, new LineBasicMaterial({ color: RED, transparent: true, opacity: 0, toneMapped: false }));
+                    pulse.visible = false;
+                    twist.add(pulse);
+                    pulse.userData.spark = glow(0.2); // a small glow at its leading end
+                    pulse.userData.spark.visible = false;
+                    twist.add(pulse.userData.spark);
                     const spar = rodX(2.0, 0.035, 0.012, black);
                     spar.rotation.y = -Math.atan2(0.34, 1.95);
                     spar.position.z = 0.1;
                     twist.add(spar);
                 }
-                return { flap, sweep, twist };
+                return { flap, sweep, twist, pulse };
             };
             const main = make(false);
             const ghost = make(true);
@@ -441,6 +594,33 @@ export function createBody(canvas, theme) {
     anger.visible = false;
     head.add(anger);
 
+    // ---------- fewer draw calls ----------
+    // Parts that never move relative to their group (a thigh and its collars,
+    // a shin with its sleeve, ring and needle, the ear pods, the bolts...)
+    // become one mesh per material. This runs before the outline pass, so
+    // their outlines merge too. Animated parts are left alone.
+    for (const m of [core, flame, faceMesh, scanFill, ...gyro, ...legs.map((l) => l.jet)]) m.userData.keep = true;
+    const groups = [];
+    root.traverse((o) => { if (o.isGroup) groups.push(o); });
+    for (const grp of groups) {
+        const byMat = new Map();
+        for (const c of grp.children) {
+            if (!c.isMesh || c.userData.keep || c.children.length) continue;
+            if (!byMat.has(c.material)) byMat.set(c.material, []);
+            byMat.get(c.material).push(c);
+        }
+        for (const [mat, list] of byMat) {
+            if (list.length < 2) continue;
+            const merged = mergeGeometries(list.map((c) => {
+                c.updateMatrix();
+                return c.geometry.clone().applyMatrix4(c.matrix);
+            }), false);
+            if (!merged) continue;
+            for (const c of list) grp.remove(c);
+            grp.add(new Mesh(merged, mat));
+        }
+    }
+
     // ---------- neon pass ----------
     // every armour part gets a red silhouette (an inflated back-face copy) and
     // faint red hard edges, like the glowing seams on the sheet
@@ -455,7 +635,9 @@ export function createBody(canvas, theme) {
         const g = m.geometry.clone();
         hulls.push({ pos: g.attributes.position, base: m.geometry.attributes.position, nor: g.attributes.normal });
         m.add(new Mesh(g, neon));
-        m.add(new LineSegments(new EdgesGeometry(m.geometry, 35), edgeMat));
+        // smooth parts (the joint balls) have no hard edges: skip the empty line object
+        const edges = new EdgesGeometry(m.geometry, 35);
+        if (edges.attributes.position.count) m.add(new LineSegments(edges, edgeMat));
     }
     let hullW = 0;
     function hullWidth(w) {
@@ -531,7 +713,9 @@ export function createBody(canvas, theme) {
         // the volume stays about the same
         const q = clamp(f.squash || 0, -0.3, 0.35);
         root.scale.set(f.scale * (1 + q * 0.5), f.scale * (1 - q), f.scale * (1 + q * 0.5));
-        hullWidth(clamp((1.15 * VIEW_H) / (renderer.domElement.height * f.scale), 0.006, 0.03));
+        // keep the silhouette about a pixel wide; mid-flight it moves too fast for
+        // anyone to see, so the (costly) rebuild waits until it slows down
+        if (!(f.flying || f.takeoff) || !hullW) hullWidth(clamp((1.15 * VIEW_H) / (renderer.domElement.height * f.scale), 0.006, 0.03));
 
         // hover lights the neon up
         const lit = clamp(f.lit || 0, 0, 1);
@@ -563,6 +747,9 @@ export function createBody(canvas, theme) {
 
         // core pulse
         core.scale.setScalar(1 + Math.sin(t * (f.sleep ? 1.5 : 4)) * 0.15);
+        const gyroRate = f.sleep ? 0.4 : f.flying || f.takeoff ? 9 + f.speed * 9 : mood === "excited" ? 8 : 1.8;
+        gyro[0].rotation.x += gyroRate * dt;
+        gyro[1].rotation.y += gyroRate * 1.3 * dt;
         coreGlow.material.opacity = f.sleep ? 0.35 : 0.8;
 
         // antennae: springs pulled by acceleration; pinned back when angry,
@@ -570,16 +757,28 @@ export function createBody(canvas, theme) {
         for (const a of antennae) {
             const idle = air ? Math.sin(t * 1.7 + a.side) * 0.08 : 0;
             const pin = mood === "angry" ? -0.75 : mood === "surprised" || mood === "excited" ? 0.15 : mood === "sad" ? 0.55 : 0;
-            const spread = mood === "surprised" ? -0.12 : -0.38;
+            const spread = mood === "surprised" ? -0.08 : -0.22;
             step(a.sx, -ay * 0.5 + (f.sleep ? 0.6 : 0) + idle + pin, dt);
             step(a.sz, a.side * spread - ax * 0.6 + idle * a.side, dt);
             step(a.jx, -ay * 0.6 + Math.sin(t * 2.3 + a.side * 2) * 0.1, dt);
             step(a.jz, a.side * -0.2 - ax * 0.7, dt);
             a.base.rotation.set(a.sx.x, 0, a.sz.x);
-            a.joint.rotation.set(a.jx.x, 0, a.jz.x);
+            // the whip and a gentle outward curl, shared along the segments
+            for (const sg of a.segs) sg.rotation.set(a.jx.x / ANT_N + 0.03, 0, a.jz.x / ANT_N - a.side * 0.06);
             // a soft pulse, not an on/off blink
             const pulse = 0.5 + 0.5 * Math.sin(t * 2.6 + a.side * 1.5);
-            a.lg.material.opacity = f.sleep ? 0.15 : 0.35 + 0.55 * pulse * pulse;
+            a.lg.material.opacity = f.sleep ? 0.15 : 0.45 + 0.55 * pulse * pulse;
+            // signal pulse: a ring grows out of the tip and fades; quicker
+            // while it thinks or gets excited, none while asleep
+            const age = (performance.now() - a.pingAt) / 900;
+            a.ping.visible = !f.sleep && age >= 0 && age < 1;
+            if (a.ping.visible) {
+                a.ping.scale.setScalar(0.06 + age * 0.42);
+                a.ping.material.opacity = (1 - age) * 0.85;
+            } else if (age >= 1) {
+                const busyMind = mood === "thinking" || mood === "excited";
+                a.pingAt = performance.now() + (busyMind ? rand(150, 500) : rand(900, 2200));
+            }
         }
 
         // thruster: the belly spike burns in flight and idles while hovering
@@ -589,6 +788,12 @@ export function createBody(canvas, theme) {
         // flickers like a flame, but smoothly (two waves, not a new random size every frame)
         flame.scale.set(1, 1, (0.78 + 0.22 * Math.sin(t * 31) * Math.sin(t * 17 + 1)) * thrust);
         flameGlow.material.opacity = Math.min(1, thrust);
+        // the needle thrusters burn with it: a flicker while hovering, hard in flight
+        for (const l of legs) {
+            l.jet.visible = l.jetGlow.visible = thrust > 0.01;
+            l.jet.scale.set((0.7 + 0.3 * Math.sin(t * 29 + l.phase) * Math.sin(t * 13 + l.i)) * thrust, 1, 1);
+            l.jetGlow.material.opacity = Math.min(1, 0.25 + thrust * 0.6);
+        }
 
         // legs: their own cycles and springs; front right points when
         // presenting, the front pair rubs together when grooming
@@ -599,26 +804,30 @@ export function createBody(canvas, theme) {
             const c = Math.sin(t * freq + l.phase);
             const c2 = Math.sin(t * freq + l.phase + 1.4);
             let sw = 0, li = 0, kn = 0;
+            // lift > 0 raises the thigh out and up, < 0 lowers it; knee < 0 bends the shin down
             if (f.sleep) {
-                li = -0.1; kn = -2.2;
+                li = -0.1; kn = -2.2; // folded up
             } else if (f.pointing && l.i === 0 && l.side > 0) {
-                sw = -0.35; li = 1.0; kn = -0.35;
+                sw = -0.35; li = 1.0; kn = -0.35; // front right raised, pointing
             } else if (f.grooming && l.i === 0) {
-                sw = -0.6 + Math.sin(t * 16 + l.side) * 0.18; li = 0.7; kn = -1.6 + Math.sin(t * 16) * 0.2;
+                sw = -0.6 + Math.sin(t * 16 + l.side) * 0.18; li = 0.5; kn = -1.6 + Math.sin(t * 16) * 0.2; // front pair rubs together
             } else if (f.flying) {
-                sw = c * 0.2 + ax * 0.25 * l.side - f.speed * 0.25 * (l.i - 1);
-                li = 0.15 + c2 * 0.12 - ay * 0.3 - f.speed * 0.2;
-                kn = -1.55 - f.speed * 0.35 + c2 * 0.15;
+                // swept back and nearly straight, like a dragonfly's, more the faster it goes
+                sw = 0.45 + f.speed * 0.45 + ax * 0.15 * l.side + c * 0.05;
+                li = -0.18 + c2 * 0.06 - ay * 0.2;
+                kn = -0.75 + f.speed * 0.25;
             } else {
-                sw = c * 0.1 + l.twitch;
-                li = 0.25 + c2 * 0.08 - ay * 0.25;
-                kn = -1.45 + c * 0.12 + l.twitch * 0.4;
+                // hovering: hanging out and down, swaying a little
+                sw = c * 0.08 + l.twitch;
+                li = -0.28 + c2 * 0.07 - ay * 0.25;
+                kn = -1.15 + c * 0.1 + l.twitch * 0.4;
             }
             if (f.takeoff) { li -= 0.35; kn += 0.5; } // push off: legs straighten down
-            if (f.landing) { li += 0.25; kn += 0.25; } // touchdown: legs spread to absorb it
+            if (f.landing) { li += 0.2; kn += 0.2; } // touchdown: legs spread to absorb it
             l.hip.rotation.y = l.yaw0 + step(l.sw, sw, dt);
             l.lift.rotation.z = step(l.li, li, dt);
             l.knee.rotation.z = step(l.kn, kn, dt);
+            drawCable(l);
         }
 
         // seeker scan while presenting
@@ -668,6 +877,24 @@ export function createBody(canvas, theme) {
             w.sweep.rotation.y = sweep;
             w.twist.rotation.x = twist;
             w.last = { flap, sweep, twist };
+            if (w.pulse) {
+                const on = !f.sleep && (f.flying || f.takeoff);
+                w.pulse.visible = on;
+                if (on) {
+                    // from (0.1, 0.02) to (1.9, 0.38) in the wing's plane; a little
+                    // offset per wing so they don't all fire at once
+                    const u = (t * 1.5 + w.j * 0.5 + (w.side > 0 ? 0.25 : 0)) % 1, u2 = Math.min(1, u + 0.14);
+                    const pos = w.pulse.geometry.attributes.position;
+                    pos.setXYZ(0, 0.1 + 1.8 * u, 0.004, 0.02 + 0.36 * u);
+                    pos.setXYZ(1, 0.1 + 1.8 * u2, 0.004, 0.02 + 0.36 * u2);
+                    pos.needsUpdate = true;
+                    w.pulse.geometry.computeBoundingSphere();
+                    w.pulse.material.opacity = Math.sin(Math.PI * u) * 0.95;
+                    w.pulse.userData.spark.position.set(0.1 + 1.8 * u2, 0.01, 0.02 + 0.36 * u2);
+                    w.pulse.userData.spark.material.opacity = Math.sin(Math.PI * u) * 0.9;
+                }
+                w.pulse.userData.spark.visible = on;
+            }
         }
         ghostMat.opacity = f.sleep ? 0 : f.flying ? 0.25 : 0.15;
 

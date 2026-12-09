@@ -3,7 +3,10 @@
 // at them and explains them, comments the first time you reach a section,
 // and reacts when you play with it: pokes escalate through stunts and moods
 // (and too many make it run away), rubbing the cursor over it makes it purr,
-// you can grab it and throw it, and typing "tok" calls it.
+// you can grab it and throw it, and typing "tok" calls it. It also notices you
+// (a double-take when the cursor comes back, shy when stared at, leaning in
+// toward links you hover), dances when left alone, and can beep (off unless
+// the visitor turns it on in its menu).
 //
 // The body is real 3D (helpers/tok3d.js, three.js, loaded after the page is
 // idle), or a flat 2D drawing without WebGL (helpers/tok2d.js). This file
@@ -86,12 +89,13 @@ const LINES = {
     thrown: ["aaaaa!", "weeeee!", "I CAN FLY. oh wait, I can."],
     thrownLand: ["ow. ok. I'm fine.", "10 points for distance.", "gravity, my old friend.", "again! no. wait."],
     putDown: ["thanks for the lift.", "nice place. I'll stay a bit.", "ok, I'm here now."],
+    dance: ["nobody's watching, right?", "dance break.", "this is my idle animation. it slaps."],
     called: ["you called?", "that's my name. don't wear it out.", "yes? I'm here."],
     konami: ["cheat code accepted. infinite backflips.", "up up down down. a person of culture, I see."],
     pet: ["ooh. yes. right there.", "prrrr. robots can purr, look it up.", "ok. you can stay.", "my favourite kind of input."],
 };
 const KONAMI = "ArrowUp,ArrowUp,ArrowDown,ArrowDown,ArrowLeft,ArrowRight,ArrowLeft,ArrowRight,b,a";
-const STUNT_TAG = { bounce: "boing", flip: "showing off", tumble: "tumbling", shake: "shaking it off", zoomies: "zoomies" };
+const STUNT_TAG = { dance: "dancing", getup: "pulling itself together", bounce: "boing", flip: "showing off", tumble: "tumbling", shake: "shaking it off", zoomies: "zoomies" };
 const lastLine = {};
 function line(kind) {
     const pool = LINES[kind];
@@ -208,6 +212,7 @@ function create(createBody) {
         pokes: 0, lastPoke: 0, line: 0, lastSay: 0, lastActive: performance.now(), idleSaid: false,
         mood: "", moodUntil: 0, lit: 0, sulkUntil: 0, fakeSleepUntil: 0, ignoreUntil: 0, giggleUntil: 0,
         napping: false, awayAt: 0, cooldown: {}, path: null, takeoff: false, landingUntil: 0,
+        dtake: 0, dtakeHit: false, lean: 0, leanUntil: 0, danced: false, beeps: store.get("tok-beeps") === "1",
         stunt: null, purrUntil: 0, pantUntil: 0, drag: null, thrownAt: 0, throwRoll: 0, taps: [], px: 0, py: 0, skipPoke: 0, fast: false, waryUntil: 0, chases: 0,
         lastMove: 0, hoverSince: 0, idleLook: null, nextLook: 0, nextTrick: performance.now() + rand(25000, 40000), trickAt: 0, pointing: 0, busyUntil: 0, swoopUntil: 0, groomUntil: 0, nextGroom: performance.now() + rand(6000, 12000),
         last: performance.now(),
@@ -227,6 +232,7 @@ function create(createBody) {
         clearInterval(typer);
         clearTimeout(hideTimer);
         if (announce) sr.textContent = text;
+        beep(performance.now() < s.moodUntil ? s.mood : "");
         s.lastSay = performance.now();
         menuEl.innerHTML = menu
             ? menu.map(([id, label]) => `<button type="button" data-go="${id}">${label}</button>`).join("")
@@ -336,7 +342,11 @@ function create(createBody) {
         said.add(id);
         store.sset("tok-said", [...said].join(","));
         mood("thinking", 6000); // working out where that is
-        setTimeout(() => flyTo(() => sectionSpot(sec), () => arriveAt(SECTIONS[id] || "here it is.", id === "contacts" ? "in_love" : "excited")), reduced ? 0 : 250);
+        setTimeout(() => flyTo(() => sectionSpot(sec), () => {
+            arriveAt(SECTIONS[id] || "here it is.", id === "contacts" ? "in_love" : "excited");
+            // a little victory hop at the contact section
+            if (id === "contacts" && canStunt()) setTimeout(() => { if (!s.stunt && s.mode === "perch") startStunt("bounce"); }, 250);
+        }), reduced ? 0 : 250);
     }
 
     // first time a section scrolls into view, a short comment (rate limited)
@@ -387,8 +397,38 @@ function create(createBody) {
 
     // ---------- pokes ----------
     function menuItems() {
-        return document.getElementById("now") ? MENU_HOME : MENU_OTHER;
+        const base = document.getElementById("now") ? MENU_HOME : MENU_OTHER;
+        // the beeps toggle sits just above "go sleep"
+        return [...base.slice(0, -1), ["beeps", s.beeps ? "mute your beeps" : "let me hear you beep"], base[base.length - 1]];
     }
+    // ---------- beeps: off unless the visitor turns them on in the menu ----------
+    let audio = null;
+    const TUNES = {
+        happy: [700, 1100], excited: [800, 1300, 1000, 1500], sad: [620, 380], angry: [220, 180, 220],
+        surprised: [500, 1600], in_love: [900, 1200, 900], dizzy: [1000, 600, 900, 500], thinking: [600, 650], confused: [700, 500, 800],
+    };
+    function beep(kind) {
+        if (!s.beeps || document.hidden) return;
+        try {
+            audio ||= new (window.AudioContext || window.webkitAudioContext)();
+            if (audio.state === "suspended") audio.resume();
+            let at = audio.currentTime + 0.01;
+            for (const f of TUNES[kind] || [rand(600, 900), rand(900, 1300)]) {
+                const o = audio.createOscillator(), gain = audio.createGain();
+                o.type = kind === "angry" ? "square" : "triangle";
+                o.frequency.setValueAtTime(f, at);
+                o.frequency.exponentialRampToValueAtTime(f * rand(0.9, 1.15), at + 0.06);
+                gain.gain.setValueAtTime(0.0001, at);
+                gain.gain.exponentialRampToValueAtTime(0.05, at + 0.01);
+                gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.07);
+                o.connect(gain).connect(audio.destination);
+                o.start(at);
+                o.stop(at + 0.08);
+                at += 0.075;
+            }
+        } catch { /* no audio: stay quiet */ }
+    }
+
     // ---------- reactions ----------
     // a reaction is a physical move plus a line from its pool
     const ready = (key, ms) => {
@@ -467,7 +507,7 @@ function create(createBody) {
     // and roll, a yaw to hold, squash and stretch. When it ends, whatever
     // offset is left goes to the hop springs, so Tok eases home from there.
     const smooth = (u) => u * u * (3 - 2 * u);
-    const STUNT_MS = { bounce: 1800, flip: 1000, tumble: 1700, shake: 900, zoomies: 2600 };
+    const STUNT_MS = { bounce: 1800, flip: 1000, tumble: 1700, shake: 900, zoomies: 2600, dance: 3200, getup: 1000 };
     const canStunt = () => !reduced && s.mode !== "fly" && s.mode !== "sleep";
     function startStunt(kind, opts = {}) {
         const now = performance.now();
@@ -548,6 +588,23 @@ function create(createBody) {
                     if (now > (st.kickAt || 0)) { body.kick(0.3); st.kickAt = now + 140; }
                 }
             }
+        } else if (st.kind === "dance") {
+            // a little groove in mid-air: side to side, bopping, wiggling
+            const sec = ms / 1000;
+            const fade = Math.min(1, u * 6, (1 - u) * 6); // eases in and out
+            out.ox = Math.sin(sec * Math.PI * 2.2) * 12 * k * fade;
+            out.oy = -(0.5 + 0.5 * Math.sin(sec * Math.PI * 4.4)) * 8 * k * fade;
+            out.yawAdd = Math.sin(sec * Math.PI * 1.1) * 0.5 * fade;
+            out.roll = Math.sin(sec * Math.PI * 2.2) * 0.14 * fade;
+            out.squash = Math.sin(sec * Math.PI * 4.4) * 0.05 * fade;
+            if (now > (st.kickAt || 0)) { body.kick(0.25); st.kickAt = now + 450; }
+        } else if (st.kind === "getup") {
+            // dazed after a hard landing: slumped and low, then it pulls itself together
+            const e = smooth(u);
+            out.pitch = (1 - e) * 0.7;
+            out.oy = (1 - e) * 16 * k;
+            out.squash = (1 - e) * 0.16;
+            out.roll = Math.sin(ms / 140) * 0.12 * (1 - e);
         } else if (st.kind === "shake") {
             const fade = Math.pow(1 - u, 1.4);
             out.yawAdd = Math.sin(ms / 25) * 0.55 * fade;
@@ -717,7 +774,9 @@ function create(createBody) {
 
         if (s.pokes === 1) {
             knock(0.6);
-            if (!bubble.classList.contains("is-open")) {
+            // the first click opens the tour menu, even if a hover line ("oh hi.")
+            // is showing; only a menu that's already open gets a flinch instead
+            if (!menuEl.children.length) {
                 mood("happy", 1600);
                 return say("hey! I'm tok. I live here. want a tour?", { menu: menuItems(), announce: true });
             }
@@ -747,14 +806,19 @@ function create(createBody) {
         s.drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, started: false, pts: [], min: e.pointerType === "mouse" ? 10 : 34 };
         try { hit.setPointerCapture(e.pointerId); } catch { /* old browsers */ }
     });
-    hit.addEventListener("pointermove", (e) => {
+    // the drag follows the pointer anywhere on the page: pointer capture alone
+    // can be lost, and then the release never arrived and it stayed held
+    window.addEventListener("pointermove", (e) => {
         const d = s.drag;
         if (!d || e.pointerId !== d.id) return;
         const now = performance.now();
         d.x = e.clientX;
         d.y = e.clientY;
-        d.pts.push([now, d.x, d.y]);
-        while (d.pts.length > 2 && now - d.pts[0][0] > 90) d.pts.shift();
+        // every move the browser recorded, with its own time: on a slow frame
+        // several moves arrive as one event, and the throw speed needs them all
+        const moves = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+        for (const m of moves.length ? moves : [e]) d.pts.push([m.timeStamp, m.clientX, m.clientY]);
+        while (d.pts.length > 2 && e.timeStamp - d.pts[0][0] > 120) d.pts.shift();
         if (!d.started && Math.hypot(d.x - d.x0, d.y - d.y0) > d.min) {
             d.started = true;
             if (s.stunt) endStunt();
@@ -782,8 +846,8 @@ function create(createBody) {
         if (!d || e.pointerId !== d.id) return;
         s.drag = null;
         if (!d.started) return; // a plain click: poke() handles it
-        const now = performance.now();
-        s.skipPoke = now; // the click that ends a drag is not a poke
+        const now = e.timeStamp; // the same clock as the recorded moves
+        s.skipPoke = performance.now(); // the click that ends a drag is not a poke
         // throw speed from the moves in the last ~100ms before letting go; no
         // recent move (held still, then let go) means no speed
         const last = d.pts[d.pts.length - 1];
@@ -803,7 +867,7 @@ function create(createBody) {
             // set down gently: it just hovers where you left it
             s.mode = "perch";
             s.vx = s.vy = 0;
-            s.perchUntil = now + 2500;
+            s.perchUntil = performance.now() + 2500;
             if (s.docked) flyTo(dockSpot(), () => perch(performance.now()));
             mood("happy", 1400);
             say(line("putDown"), { ms: 1600, announce: true });
@@ -812,12 +876,12 @@ function create(createBody) {
         s.mode = "thrown";
         s.vx = vx;
         s.vy = vy;
-        s.thrownAt = now;
+        s.thrownAt = performance.now();
         mood("surprised", 2000);
         say(line("thrown"), { ms: 1400, announce: true });
     }
-    hit.addEventListener("pointerup", release);
-    hit.addEventListener("pointercancel", release);
+    window.addEventListener("pointerup", release);
+    window.addEventListener("pointercancel", release);
     function throwFrame(now, dt) {
         s.busyUntil = Math.max(s.busyUntil, now + 1500); // nothing else moves it meanwhile
         if (s.mode === "held") {
@@ -860,7 +924,7 @@ function create(createBody) {
             s.perchUntil = now + 6000;
             mood("dizzy", 1300);
             say(line("thrownLand"), { ms: 2000, announce: true });
-            startStunt("shake", { then: () => flyTo(s.docked ? dockSpot() : perchSpot(), () => perch(performance.now())) });
+            startStunt("getup", { then: () => startStunt("shake", { then: () => flyTo(s.docked ? dockSpot() : perchSpot(), () => perch(performance.now())) }) });
         }
     }
 
@@ -931,6 +995,11 @@ function create(createBody) {
                 say(line("shake"), { ms: 2000 });
             }
         }
+        // the cursor shows up again after a while: look, look away, look again
+        if (now - s.lastMove > 4000 && s.mode === "perch" && !s.stunt && !bubble.classList.contains("is-open") && ready("dtake", 15000)) {
+            s.dtake = now;
+            s.dtakeHit = false;
+        }
         if (lastPt && now - lastPt.t > 0) petCheck(e, Math.hypot(e.clientX - lastPt.x, e.clientY - lastPt.y) / ((now - lastPt.t) / 1000), e.clientX - lastPt.x);
         lastPt = { x: e.clientX, y: e.clientY, t: now };
         if (s.napping) wakeNap();
@@ -979,6 +1048,12 @@ function create(createBody) {
         const go = b.dataset.go;
         s.lastActive = performance.now();
         if (go === "sleep") return sleep();
+        if (go === "beeps") {
+            s.beeps = !s.beeps;
+            store.set("tok-beeps", s.beeps ? "1" : null);
+            mood(s.beeps ? "excited" : "happy", 1400);
+            return say(s.beeps ? "beep boop. sounds on." : "ok. silent mode.", { ms: 1800, announce: true });
+        }
         if (go.startsWith("home:")) {
             store.sset("tok-goto", go.slice(5));
             window.location.href = "/";
@@ -986,7 +1061,11 @@ function create(createBody) {
         }
         guideTo(go);
     });
+    document.addEventListener("pointerover", (e) => {
+        if (e.target.closest && e.target.closest("a, button, .bp-cell, .bp-row, .project")) s.leanUntil = performance.now() + 900;
+    }, { passive: true });
     window.addEventListener("pointermove", (e) => {
+        s.danced = false;
         s.mouse = { x: e.clientX, y: e.clientY };
         s.lastMove = performance.now();
         s.lastActive = performance.now();
@@ -1133,6 +1212,13 @@ function create(createBody) {
                 }
                 // nobody around for a while: it dozes off (any movement wakes it)
                 if (!s.napping && now - s.lastActive > 90000 && !bubble.classList.contains("is-open")) s.napping = true;
+                // left alone a while: a little dance, once (moving the cursor re-arms it)
+                if (!s.danced && canStunt() && !s.stunt && now - s.lastActive > 30000 && now > s.busyUntil && !s.napping && !bubble.classList.contains("is-open")) {
+                    s.danced = true;
+                    mood("happy", 3400);
+                    startStunt("dance");
+                    if (ready("dance", 60000)) say(line("dance"), { ms: 2200 });
+                }
                 if (!s.idleSaid && now - s.lastActive > 45000) {
                     s.idleSaid = true;
                     mood("thinking", 3500);
@@ -1179,6 +1265,8 @@ function create(createBody) {
         }
         el.classList.toggle("is-docked", s.docked);
         const speed = Math.max(clamp(Math.hypot(s.vx, s.vy) / 620, 0, 1), sf.speed);
+        const leanT = s.mode === "perch" ? (now < s.leanUntil ? 0.6 : 0) + (s.hover ? 0.3 : 0) : 0;
+        s.lean += (leanT - s.lean) * Math.min(1, dt * 5);
 
         // barrel roll trick: a hop with a full roll
         let trickRoll = 0, trickHop = 0;
@@ -1226,6 +1314,8 @@ function create(createBody) {
             if (POSE) { pitchT += POSE[0]; depthT += POSE[1]; }
             if (sf.fly) { pitchT = 0.3 * speed; depthT = 0.55; } // zoomies lean like flight
             if (purring) depthT = Math.max(depthT, 0.85); // leans into the hand
+            depthT += s.lean * 0.22; // leaning in toward links and cards you hover
+            pitchT += s.lean * 0.08;
         }
         if (sf.yaw != null) yawT = sf.yaw;
         if (reduced) depthT = 0.5;
@@ -1307,13 +1397,30 @@ function create(createBody) {
             gazeX = clamp((wy - yaw) / 0.6, -1, 1);
             gazeY = clamp((gazeAt.y - (py - botPx() * 0.3)) / 400, -1, 1);
         }
+        // double-take: a glance, a look away, then a snap back with a jolt
+        if (s.dtake) {
+            const u = now - s.dtake;
+            if (u > 200 && u < 560) gazeX = -Math.sign(gazeX || 1) * 0.9;
+            else if (u >= 560 && !s.dtakeHit) {
+                s.dtakeHit = true;
+                body.kick(0.5);
+                pose.depth.v += 1.5;
+                mood("surprised", 700);
+            } else if (u > 1000) s.dtake = 0;
+        }
+        // stared at a while: shy, it looks away and down, then falls for you
+        const hovered = s.hover ? now - s.hoverSince : 0;
+        if (hovered > 1400 && hovered < 2400) {
+            gazeX = -Math.sign(gazeX || 1) * 0.8;
+            gazeY = 0.6;
+        }
 
         // draw only as often as it needs: every frame while it moves or
-        // reacts, 30fps while it calmly hovers, 10fps asleep, 4fps with
+        // reacts, 30fps while it calmly hovers, 10fps asleep or napping, 4fps with
         // reduced motion. The limbs integrate the real time since the last
         // draw, so their physics stay the same at any rate.
-        const busy = zooming || carried || s.stunt || purring || s.hover || now < s.moodUntil || now < s.pointing || now < s.landingUntil || s.trickAt;
-        const every = reduced ? 250 : sleeping ? 100 : busy ? 0 : 33;
+        const busy = zooming || carried || s.stunt || s.dtake || Math.abs(s.lean - leanT) > 0.01 || purring || s.hover || now < s.moodUntil || now < s.pointing || now < s.landingUntil || s.trickAt;
+        const every = reduced ? 250 : sleeping || (s.napping && !busy) ? 100 : busy ? 0 : 33;
         if (now - lastRender >= every) {
             const bodyDt = reduced ? 0.016 : Math.min(0.05, (now - (lastRender || now)) / 1000) || dt;
             lastRender = now;

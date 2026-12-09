@@ -21,7 +21,7 @@ The look is a dark blueprint: Fira Code, thin gray line drawings, isometric GPU 
 
 ## Tok, the site guide
 
-Tok is a small robot bug that lives on the page. It perches in the empty space beside the content, flies to sections when you ask, and comments the first time you reach one. It's drawn in the same line-art style as the diagrams.
+Tok is a small robot bug that lives on the page. It perches in the empty space beside the content, flies to sections when you ask, and comments the first time you reach one. It's drawn in the same line-art style as the diagrams: an LED face, curved antennae ending in glowing red needles, a gyro core, ornithopter wings, a ribbed abdomen and six mechanical legs with thrusters in their needle tips.
 
 Things to try:
 
@@ -30,13 +30,15 @@ Things to try:
 - **Rub the cursor over it** (no clicking) and it purrs
 - **Grab it and throw it**: it bounces off the screen edges, lands, shakes it off, and flies back
 - **Type `tok`** anywhere on the page to call it up
+- **Turn on its beeps** from its menu (they're off by default)
+- **Leave it alone** for a while and see what it does
 - There's also a Konami code
 
 How it works:
 
 - The body is real 3D, drawn with [three.js](https://threejs.org) into a small transparent canvas that moves around the screen. The whole pose runs on springs, so turns, leans, landings and limbs follow the physics instead of fixed keyframes.
 - Browsers without WebGL (graphics acceleration off, a blocked GPU) get a flat 2D version with the same moods and stunts, and never download three.js.
-- It loads only after the page has finished and the browser is idle, so it never slows down the first view.
+- It loads only after the page has finished and the browser is idle, so it never slows down the first view. Its static parts are merged into a couple of hundred draw calls, and it redraws only as often as something moves (30 frames a second while it hovers calmly, 10 while it naps).
 - On phones it stays docked in a corner. With reduced motion turned on it stays calm, with no stunts or throwing.
 - What it says out loud to visitors (the lines that answer a click) is also sent to screen readers.
 
